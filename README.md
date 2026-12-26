@@ -16,7 +16,7 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 - **Edit photos and make designs:** start from a template for posts, stories, covers, calling cards, flyers, invoices and more.
 - **Turn a topic into a video:** Claude writes the script and a free English computer voice reads it, or you record your own.
 - **Copy an editing style:** paste a link to a video you like and use the same style of editing on your own clips.
-- **Keep your assets together:** bring in files or links. Pictures become WebP so they take less space, and everything gets a name and a topic.
+- **Import assets from many links at once:** paste one link or a whole list, and Rodiversal downloads them one after another. Pictures become WebP so they take less space, and everything gets a name and a topic.
 
 Your projects stay on your computer. Some tools use the internet: Claude for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
@@ -47,6 +47,17 @@ You do this once. The app remembers your computer. Only share the QR code with p
 ## iPhone
 
 The iPhone app (IPA) is coming soon.
+
+## Import assets from many links
+
+Importing from multiple links at once is supported.
+
+1. On the home page, open **Assets**.
+2. Under **Or paste links**, paste one link, or copy a whole column of links from a Google Sheet and paste it there.
+3. Choose how much to take from each link: up to 50, 200 or 1,000 files, or everything.
+4. Click **Download**. The links are downloaded one after another. You can stop and continue on another day.
+
+It works with Google Drive, MEGA, MediaFire and Dropbox, and with links that end in a file name, like `.png` or `.zip`. Google Drive files and folders must be shared with "Anyone with the link".
 
 ## Something is not working?
 
