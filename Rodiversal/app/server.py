@@ -24,7 +24,7 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-27.23"
+VERSION = "2026-12-27.24"
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -1234,7 +1234,7 @@ class H(BaseHTTPRequestHandler):
             return self.js(library().queue_state(sys.modules[__name__]))
         if p == "/api/assets":
             import labels
-            return self.js([labels.dress(a) for a in list_assets()])
+            return self.js(library().homed(sys.modules[__name__], [labels.dress(a) for a in list_assets()]))
         if p == "/api/projects":
             r = []
             for f in PROJ.glob("*.json"):
@@ -1280,7 +1280,7 @@ class H(BaseHTTPRequestHandler):
                 t.unlink(missing_ok=True)
                 raise
             if q.get("shelf"):
-                return self.js(start(lambda j: library().add_file(sys.modules[__name__], t, q.get("name", "file"), "", j)))
+                return self.js(start(lambda j: library().add_file(sys.modules[__name__], t, q.get("name", "file"), "", j, q.get("brand", ""))))
             return self.js(start(lambda j: ingest(t, q.get("name", "clip"), j, q.get("tag", "media"))))
         if p == "/api/update":
             if EXPORTS or any(j["state"] == "running" for j in list(JOBS.values())):
@@ -1432,7 +1432,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/library/fill":
             return self.js(start(lambda j: library().fill(me, b, j)))
         if p == "/api/shelf/folder":
-            return self.js(start(lambda j: library().add_folder(me, b.get("folder"), j)))
+            return self.js(start(lambda j: library().add_folder(me, b.get("folder"), j, b.get("brand") or "")))
         if p == "/api/shelf/link":
             return self.js(start(lambda j: library().add_link(me, b, j)))
         if p == "/api/shelf/links":

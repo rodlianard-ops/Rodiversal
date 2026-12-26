@@ -492,12 +492,76 @@ def inner(words, group):
     return (group + "/" + w[len(group) + 1:] if w.startswith(group + " ") else w)[-200:].rstrip("/.")
 
 
-def shelve(S, src, name, group, words, job, force=""):
+# ---------- brands: files that belong to one brand stay apart from My assets and from every other brand ----------
+def brands(S):
+    return S.copystyle().load(S, S.BRANDS)
+
+
+def brand_ok(S, i):
+    if i and not any(x["id"] == i for x in brands(S)):
+        raise S.Oops("That brand isn't there any more. Reload the page.")
+    return i or ""
+
+
+def homed(S, l):
+    """Files of a brand that is gone count as My assets, so nothing is ever out of sight."""
+    live = {x["id"] for x in brands(S)}
+    return [{k: v for k, v in a.items() if k != "brand"} if a.get("brand") and a["brand"] not in live else a for a in l]
+
+
+def brand_count(S, i):
+    return sum(a.get("brand") == i for a in S.list_assets()) if i else 0
+
+
+def is_card(name):
+    return Path(name).name.lower() == "brand.txt"
+
+
+def card(S, brand, text):
+    """brand.txt can hold the colors and the font. It never changes what the person chose."""
+    f = lambda w: next(iter(re.findall(rf"(?im)^\W*(?:{w})\s*colou?r\W*?(#[0-9a-f]{{6}})\b", text)), "")
+    m, s, t = f("main|primary"), f("second|secondary"), re.search(r"(?im)^\W*font\s*[:=]\s*(.+?)\s*$", text)
+    with S.LOCK:
+        l = brands(S)
+        x = next((x for x in l if x["id"] == brand), None)
+        if not x or not x.get("auto") or not (m or s):
+            return False
+        x.update(main=(m or x["main"]).lower(), second=(s or x["second"]).lower())
+        x["font"] = next((n for n in S.copystyle().FONTS if t and n.lower() == t[1].lower()), x["font"])
+        x.pop("auto")
+        S.write_json(S.BRANDS, l)
+    return True
+
+
+def drop_brand(S, i):
+    """The brand's name and colors are kept aside, so undo brings the brand back with its files."""
+    with S.LOCK:
+        l, f = brands(S), S.DATA / "removed brands.json"
+        x = next((x for x in l if x["id"] == i), None)
+        if x:
+            old = [y for y in S.copystyle().load(S, f) if y["id"] != i]
+            S.write_json(f, [*old, x][-100:])
+            S.write_json(S.BRANDS, [y for y in l if y["id"] != i])
+
+
+def bring_brands(S, ids):
+    with S.LOCK:
+        l = brands(S)
+        back = [x for x in S.copystyle().load(S, S.DATA / "removed brands.json") if x["id"] in ids and all(y["id"] != x["id"] for y in l)]
+        for x in back:
+            while any(y["n"].lower() == x["n"].lower() for y in l):
+                x["n"] = x["n"][:38] + " 2"
+            l.append(x)
+        if back:
+            S.write_json(S.BRANDS, l)
+
+
+def shelve(S, src, name, group, words, job, force="", brand=""):
     """One file into My assets, sorted by what it is, or by force. Returns None for kinds this app can't use."""
     ext, src = Path(name).suffix.lower(), Path(src)
     if ext not in S.IMG | S.AUD | VID | {".cube"} or not src.stat().st_size:
         return None
-    key = hashlib.sha1(f"{name}|{src.stat().st_size}|{group}".encode()).hexdigest()[:16]
+    key = hashlib.sha1((f"{name}|{src.stat().st_size}|{group}" + (f"|{brand}" if brand else "")).encode()).hexdigest()[:16]
     old = known(S, key)
     if old:
         return old
@@ -550,7 +614,7 @@ def shelve(S, src, name, group, words, job, force=""):
             shelf = "sticker" if see and h != "overlay" else h if h in ("overlay", "background") else "picture"
             if shelf == "overlay" and not see:
                 more = {"mix": "multiply" if re.search(r"(?i)paper|white", words + name) else "screen"}
-    a.update(name=Path(name).stem.replace("_", " ").strip()[:80] or name, shelf=shelf, group=group[:60], skey=key, **({"where": inner(str(words), group)} if words and words != group else {}), **more)
+    a.update(name=Path(name).stem.replace("_", " ").strip()[:80] or name, shelf=shelf, group=group[:60], skey=key, **({"brand": brand} if brand else {}), **({"where": inner(str(words), group)} if words and words != group else {}), **more)
     S.write_json(S.MEDIA / a["id"] / "meta.json", a)
     with LK:
         KEYS[key] = a["id"]
@@ -566,21 +630,24 @@ def tidy(out, skip, bad):
     return {"added": [a["id"] for a in out], "assets": [labels.dress(a) for a in out], "skipped": skip, "bad": bad[:20], "nbad": len(bad)}
 
 
-def add_file(S, src, name, group, job):
+def add_file(S, src, name, group, job, brand=""):
     """From the page: one file, or a zip with a whole pack in it."""
     try:
         room(S)
+        brand_ok(S, brand)
+        if brand and is_card(name) and Path(src).stat().st_size < 100_000:
+            return {**tidy([], 0, []), "colors": card(S, brand, Path(src).read_text("utf-8-sig", "replace"))}
         if Path(name).suffix.lower() == ".zip":
-            return add_zip(S, src, Path(name).stem, job)
+            return add_zip(S, src, Path(name).stem, job, 0, brand)
         if Path(name).suffix.lower() in (".rar", ".7z"):
             raise S.Oops("Open that .rar or .7z file on your computer first and take the files out. Then add the folder here.")
-        a = shelve(S, src, Path(name).name, group, group, job)
+        a = shelve(S, src, Path(name).name, group, group, job, "", brand)
         return tidy([a] if a else [], 0 if a else 1, [])
     finally:
         Path(src).unlink(missing_ok=True)
 
 
-def many(S, todo, group, job, get):
+def many(S, todo, group, job, get, brand=""):
     out, skip, bad = [], 0, []
     for n, (what, name, words) in enumerate(todo):
         if job.get("stop"):
@@ -591,7 +658,7 @@ def many(S, todo, group, job, get):
             if n % 20 == 0:
                 room(S)
             t = get(what)
-            a = shelve(S, t, name, group, words, {})
+            a = shelve(S, t, name, group, words, {}, "", brand)
             out += [a] if a else []
             skip += not a
         except S.Oops as e:
@@ -612,7 +679,7 @@ def wanted(S, name):
     return Path(n).suffix.lower() in S.IMG | S.AUD | VID | {".cube"} and not n.startswith((".", "~", "._"))
 
 
-def add_zip(S, z, group, job, most=0):
+def add_zip(S, z, group, job, most=0, brand=""):
     try:
         f = zipfile.ZipFile(z)
     except (zipfile.BadZipFile, OSError):
@@ -626,6 +693,8 @@ def add_zip(S, z, group, job, most=0):
             raise S.Oops("That zip has a password. Unzip it on your computer first, then add the folder.")
         if sum(i.file_size for i in use) > 20_000_000_000 or any(i.file_size > 1_000_000 and i.file_size > 400 * max(1, i.compress_size) for i in use):
             raise S.Oops("That zip is too big to open here. Unzip it on your computer and add one folder at a time.")
+        note = next((i for i in l if brand and is_card(i.filename) and i.file_size < 100_000 and not i.flag_bits & 1), None)
+        colors = bool(note) and card(S, brand, f.read(note).decode("utf-8-sig", "replace"))
 
         def get(i):
             t = S.TMP / (uuid.uuid4().hex + Path(i.filename).suffix.lower())  # our own name, so the zip can't choose where it lands
@@ -637,30 +706,34 @@ def add_zip(S, z, group, job, most=0):
                         raise ValueError("bigger than it said")
                     o.write(c)
             return t
-        r = many(S, [(i, Path(i.filename).name, group + " " + str(Path(i.filename).parent)) for i in use], group, job, get)
-    r["skipped"] += len(l) - len(use) - more
-    r["left"] = more
+        r = many(S, [(i, Path(i.filename).name, group + " " + str(Path(i.filename).parent)) for i in use], group, job, get, brand)
+    r["skipped"] += len(l) - len(use) - more - bool(note)
+    r.update(left=more, colors=colors)
     return r
 
 
-def add_folder(S, p, job):
+def add_folder(S, p, job, brand=""):
     """Only reads the folder. The files in it stay as they are."""
     d = Path(S.good_folder(p))
     if d.is_relative_to(S.DATA.resolve()) or S.DATA.resolve().is_relative_to(d):
         raise S.Oops("Pick the folder with your packs, not Rodiversal's own folder.")
     room(S)
-    use, other = [], 0
+    brand_ok(S, brand)
+    use, other, note = [], 0, None
     for q, ds, fs in os.walk(d):
         ds[:] = sorted(x for x in ds if not x.startswith("."))
         for n in sorted(fs):
             if wanted(S, n) and len(use) < 1500:
                 use.append((Path(q) / n, n, d.name + " " + os.path.relpath(q, d)))
+            elif brand and is_card(n) and not note and (Path(q) / n).stat().st_size < 100_000:
+                note = Path(q) / n
             else:
                 other += 1
     if not use:
         raise S.Oops("There are no videos, pictures, sounds or color looks in that folder." + (" Take the files out of any .zip or .rar first." if other else ""))
-    r = many(S, use, d.name, job, lambda f: f)
+    r = many(S, use, d.name, job, lambda f: f, brand)
     r["skipped"] += other
+    r["colors"] = bool(note) and card(S, brand, note.read_text("utf-8-sig", "replace"))
     return r
 
 
@@ -849,12 +922,13 @@ def drive_file(S, i, key, name, job, most=0):
 
 
 def add_link(S, b, job):
-    """Links to files or whole folders: everything usable lands in My assets."""
+    """Links to files or whole folders: everything usable lands in My assets, or in one brand."""
+    brand = brand_ok(S, b.get("brand"))
     links, other = drive_links(b.get("link"))
     if not links:
         raise S.Oops(f"That link can't be used here. These work: {sites.WORK}." if other else "Paste a link first.")
     room(S)
-    r = pull(S, links, job, limit(b))
+    r = pull(S, links, job, limit(b), brand=brand)
     if other:
         r["bad"].insert(0, f"{other} of the links can't be used here. These work: {sites.WORK}.")
         r["nbad"] += 1
@@ -877,7 +951,7 @@ def limit(b):
     return n if n in (50, 200, 1000) else 0
 
 
-def pull(S, links, job, most=0, whole=False, zips=()):
+def pull(S, links, job, most=0, whole=False, zips=(), brand=""):
     """Downloads links into My assets, at most so many files from each. With whole, a link is one pack: its files stay
     together under its name, and a problem that will pass is raised, so the queue can wait and go on."""
     todo, out, bad, no, halt = [], [], [], {"skip": 0, "done": 0, "left": 0, "old": 0, "lots": False}, []
@@ -919,7 +993,7 @@ def pull(S, links, job, most=0, whole=False, zips=()):
             if whole and hasattr(e, "wait"):
                 raise
             bad.append(str(e))
-    have = {a["link"]: a for a in S.list_assets() if a.get("link")}
+    have = {a["link"]: a for a in S.list_assets() if a.get("link") and (a.get("brand") or "") == brand}
 
     def one(x):
         i, key, name, path = x
@@ -955,7 +1029,7 @@ def pull(S, links, job, most=0, whole=False, zips=()):
                     count("skip")
                 return
             if f.suffix == ".zip":
-                r = add_zip(S, f, group if whole and group else Path(name).stem, Part(job), max(1, most - len(out)) if most else 0)
+                r = add_zip(S, f, group if whole and group else Path(name).stem, Part(job), max(1, most - len(out)) if most else 0, brand)
                 count("left", r["left"])
                 if isinstance(zips, set) and not r["left"] and not job.get("stop"):
                     zips.add(i)
@@ -963,7 +1037,7 @@ def pull(S, links, job, most=0, whole=False, zips=()):
                 bad.extend(r["bad"] + ["Another file couldn't be read."] * (r["nbad"] - len(r["bad"])))
                 count("skip", r["skipped"])
                 return
-            a = shelve(S, f, name, group, path, {})
+            a = shelve(S, f, name, group, path, {}, "", brand)
             if a:
                 a["link"] = i
                 S.write_json(S.meta_path(a["id"]), a)
@@ -1144,8 +1218,9 @@ def webp_all(S, job):
 
 def sorted_place(S, a):
     """The folder and the clean name for a copy: WebP pictures, Stickers, Arrows and lines."""
-    a = labels.dress(a)
-    d = S.downloads() / COPIES / labels.KIND.get(a["shelf"], "Other") / S.safe_name(a["topic"])
+    a = homed(S, [labels.dress(a)])[0] if a.get("brand") else labels.dress(a)
+    own = next((x["n"] for x in brands(S) if x["id"] == a["brand"]), "") if a.get("brand") else ""
+    d = S.downloads() / COPIES / (Path("Brand assets") / S.safe_name(own) if own else "") / labels.KIND.get(a["shelf"], "Other") / S.safe_name(a["topic"])
     d.mkdir(parents=True, exist_ok=True)
     return d, S.safe_name(a["name"])
 
@@ -1210,9 +1285,9 @@ def webp_copies(S, b):
 
 
 def picked(S, b):
-    """The assets meant by a list of ids, by a pack's name, or by all."""
+    """The assets meant by a list of ids, or by a pack's name or by all: then only in My assets, or only in the one brand."""
     ids = set(b.get("ids") or [])
-    return [a for a in S.list_assets() if a.get("shelf") and (a["id"] in ids or b.get("all") is True or "group" in b and (a.get("group") or "") == b["group"])]
+    return [a for a in homed(S, S.list_assets()) if a.get("shelf") and (a["id"] in ids or (a.get("brand") or "") == (b.get("brand") or "") and (b.get("all") is True or "group" in b and (a.get("group") or "") == b["group"]))]
 
 
 def in_use(S):
@@ -1277,7 +1352,9 @@ def delete(S, b):
                             time.sleep(.15)
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()
-            names = {a.get("group") for a in gone}
+            if b.get("drop") and b.get("brand") and b.get("all") is True and not stuck:
+                drop_brand(S, b["brand"])
+            names = {a.get("group") for a in gone if not a.get("brand")}
             if names:
                 with QL:  # so the same link can bring them back later
                     q = queue(S)
@@ -1296,7 +1373,9 @@ def delete(S, b):
                     n += 1
             if l and not any(l[0].iterdir()):
                 l[0].rmdir()
-            names = {a.get("group") for a in S.list_assets()}
+            now = S.list_assets()
+            bring_brands(S, {a["brand"] for a in now if a.get("brand")})
+            names = {a.get("group") for a in now if not a.get("brand")}
             with QL:
                 q = queue(S)
                 for x in q["items"]:
@@ -1331,5 +1410,11 @@ def change(S, b):
             a.pop(k, None)
             if v:
                 a[k] = v
+    if "brand" in b and (b["brand"] or "") != (a.get("brand") or ""):  # moved to a brand, or back to My assets
+        i = brand_ok(S, b["brand"])
+        a.pop("brand", None)
+        a.pop("skey", None)
+        if i:
+            a["brand"] = i
     S.write_json(S.meta_path(a["id"]), a)
     return labels.dress(a)

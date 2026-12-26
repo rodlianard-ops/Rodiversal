@@ -17,6 +17,7 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 - **Turn a topic into a video:** Claude writes the script and a free English computer voice reads it, or you record your own.
 - **Copy an editing style:** paste a link to a video you like and use the same style of editing on your own clips.
 - **Import assets from many links at once:** paste one link or a whole list, and Rodiversal downloads them one after another. Pictures become WebP so they take less space, and everything gets a name and a topic.
+- **Keep every brand apart:** name as many brands as you need. Each one has its own logos, photos, videos, sounds and colors, ready in both editors.
 
 Your projects stay on your computer. Some tools use the internet: Claude for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
@@ -58,6 +59,14 @@ Importing from multiple links at once is supported.
 4. Click **Download**. The links are downloaded one after another. You can stop and continue on another day.
 
 It works with Google Drive, MEGA, MediaFire and Dropbox, and with links that end in a file name, like `.png` or `.zip`. Google Drive files and folders must be shared with "Anyone with the link".
+
+## Brand assets
+
+1. On the home page, open **Assets** and click **Brand assets**.
+2. Type the name of the brand and click **Add brand**.
+3. Drop its files, a folder or a zip there, or paste links.
+
+In both editors, open **Assets** and pick the brand. A zip or folder may hold a file called `brand.txt` with lines like `Main color: #1A2B3C` and `Second color: #FFCC00`, which sets the brand's colors.
 
 ## Something is not working?
 

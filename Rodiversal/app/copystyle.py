@@ -392,13 +392,24 @@ def brand(S, b):
     """The person's own colors and font, one set for each business."""
     with S.LOCK:
         l = load(S, S.BRANDS)
+        old = next((x for x in l if x["id"] == b.get("id")), {})
         if b.get("remove"):
+            k = S.library().brand_count(S, b.get("id"))
+            if k:
+                raise S.Oops(f"This brand still has {k:,} file{'' if k == 1 else 's'}. Delete it on the Assets page, under Brand assets. There you can undo it.")
             l = [x for x in l if x["id"] != b.get("id")]
         else:
-            n = {"id": next((x["id"] for x in l if x["id"] == b.get("id")), uuid.uuid4().hex[:12]), "n": re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:40] or "My brand",
-                 "main": hexc(b.get("main"), "#2447f0"), "second": hexc(b.get("second"), "#ffffff"), "font": b.get("font") if b.get("font") in FONTS else ""}
+            f = b.get("font", old.get("font"))  # what isn't sent stays as it was
+            n = {"id": old.get("id") or uuid.uuid4().hex[:12], "n": re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:40] or old.get("n") or "My brand",
+                 "main": hexc(b.get("main", old.get("main")), "#2447f0"), "second": hexc(b.get("second", old.get("second")), "#ffffff" if "main" in b or old else "#ffd23f"), "font": f if f in FONTS else ""}
+            if "main" not in b and "second" not in b and (not old or old.get("auto")):
+                n["auto"] = 1  # nobody chose these colors yet, so a brand.txt may
+            if n["n"].lower() != str(old.get("n", "")).lower() and any(x["n"].lower() == n["n"].lower() for x in l if x["id"] != n["id"]):
+                raise S.Oops(f'There is already a brand called "{n["n"]}".')
+            if not old and len(l) >= 100:
+                raise S.Oops("100 brands is the most.")
             l = [n if x["id"] == n["id"] else x for x in l] if any(x["id"] == n["id"] for x in l) else [*l, n]
-        S.write_json(S.BRANDS, l[:30])
+        S.write_json(S.BRANDS, l)
     return l
 
 
