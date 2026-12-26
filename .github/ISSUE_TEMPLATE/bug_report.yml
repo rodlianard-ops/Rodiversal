@@ -1,0 +1,52 @@
+name: Report a bug
+description: Tell us what went wrong
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for telling us. This report is public. Please leave out private details, and never post your phone code or QR code."
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Video editor
+        - Photo editor
+        - Posts
+        - Assets
+        - Settings
+        - Android app
+        - Installing it
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What did you see, and what did you expect? If there was a message, copy it here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do just before?
+      placeholder: |
+        1. I opened...
+        2. I clicked...
+  - type: input
+    id: version
+    attributes:
+      label: Which version?
+      description: Which Rodiversal do you have? The date you downloaded it is fine too.
+  - type: input
+    id: phone
+    attributes:
+      label: Which phone? (only for the Android app)
+      placeholder: Huawei nova 9 SE
+  - type: textarea
+    id: picture
+    attributes:
+      label: A screenshot, if you have one
+      description: Drag the picture in here. Check that it shows nothing private.

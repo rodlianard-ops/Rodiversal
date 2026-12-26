@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="/"><title>Rodiversal Video</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/theme.css"></head><body>
+<header id="top"><button id="home" data-act="home" title="Home"><img src="/logo.svg" width="34" alt="ROD"><b>Rodiversal</b></button>
+<input id="pname" aria-label="Project name" maxlength="80"><span id="saved" role="status"></span><i class="sp"></i>
+<div class="seg" id="ratios"></div><button data-act="cover" id="cover" title="Turn this moment into a cover photo">Make a cover</button><button data-act="undo" id="undo" title="Undo (Ctrl+Z)">Undo</button><button data-act="redo" id="redo" title="Redo (Ctrl+Y)">Redo</button><button class="go" data-act="export" id="export">Save video</button></header>
+<main id="edit"><nav id="tabs"></nav><aside id="panel"></aside>
+<section id="stage"><div id="wrap"><canvas id="cv"></canvas><div id="mark"></div><div id="empty"><h2>Drop your clips or photos here</h2><p>Videos from your phone work as they are.</p><button class="go" data-act="pick">Choose files</button></div></div>
+<div id="bar"><button data-act="start" title="Back to start" aria-label="Back to start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg></button><button data-act="play" id="play" aria-label="Play or pause"></button><span id="time"></span><i class="sp"></i><button data-act="split" title="Split at the red line (S)">Split</button><button data-act="del" title="Delete selected (Delete)">Delete</button><button data-act="guide" id="guide" title="Show the parts TikTok, Reels and Shorts cover (G)">Guide</button><button data-act="keys" title="Keyboard shortcuts">Keys</button><label class="zoom">Zoom <input type="range" id="zoom" min="0" max="100" value="45"></label></div></section>
+<section id="tl"><div id="tlin"></div></section></main>
+<div id="jobs" role="status"></div><dialog id="dlg"></dialog><input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*,.mov,.mkv,.heic"><div id="drop">Drop to add</div>
+<script type="module" src="app.js"></script></body></html>

@@ -1,0 +1,10 @@
+My projects/
+Notes/
+Finished photos/
+Finished videos/
+__pycache__/
+node_modules/
+*.jks
+signing key*
+*.apk
+*.zip
