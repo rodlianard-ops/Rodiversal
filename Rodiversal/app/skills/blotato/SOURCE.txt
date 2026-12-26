@@ -1,0 +1,3 @@
+These writing guides come from ContentSkills by Blotato, unchanged.
+https://github.com/blotato/contentskills (59438e477ae1563e23326bc7b1a96326fbcf72ec)
+MIT license, see LICENSE.txt. Rodiversal is not made by Blotato.

@@ -294,6 +294,8 @@ def think(S, b, job):
     note, prompt, schema = jobs[b["task"]]
     job.update(note=note, progress=.25)
     say = [{"type": "text", "text": json.dumps({"notes": S.read_notes()[:14000] if b["task"] in ("shorts", *m.JOBS) else "", "brief": b.get("brief"), "language": str(b.get("language") or "")[:40], "seconds": b.get("seconds"), "transcript": str(b.get("text") or "")[:90000]}, ensure_ascii=False)}]
+    if b["task"] in m.JOBS:
+        say = m.guides(S, b) + say
     for k, i in enumerate((b.get("files") or [])[:24]):
         a = S.get_asset(i)
         pic, more = m.look_at(S, a) if b["task"] in m.JOBS else ((S.MEDIA / a["id"] / "thumb.jpg").read_bytes(), "")

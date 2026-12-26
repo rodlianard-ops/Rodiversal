@@ -240,6 +240,41 @@ Nothing you place may start inside a part you cut.
 """ + GRAPHICS
 
 
+# ---------- posts, written with Blotato's free content skills (skills/blotato, MIT) ----------
+POST = """You write social media posts for a real small business. First you get writing guides, then JSON with a brief, the person's own notes, and what they told about the brand.
+Follow the guides for the first line, the body, the call to action, the length for the platform, and the voice rules. Write in the language the person asks for or writes in.
+Work like this, silently: pick a first-line pattern that fits, write three first lines and keep the strongest, write the post, grade it with the grading guide, fix what scores low, grade again.
+Truth beats every guide. Use only facts from the brief, the notes and the brand details, and well-known general facts. Never invent numbers, results, customers, stories, quotes, prices, tests or promises, and never write as if the business said or did something you were not told. When there is no real number or story, pick a pattern that needs none.
+platform: the platform. text: only the finished post, ready to paste, with no headings or notes about it. pattern: the name of the first-line pattern. score: your honest grade of the final text from 1 to 10, one decimal. why: one short plain sentence on what works, or on which real detail from the person would make it stronger."""
+
+WEEK = POST + """
+Now turn the material (brief "about", or the transcript when that is empty) into a batch: 5 different posts for the platform in the brief, then 2 short video scripts with the platform "Short video". Each one stands on its own idea and opens with a different pattern. A video script has the lines HOOK, BODY and CTA, and takes under 45 seconds to say. If the material is too thin for that many different ideas, make fewer. Do not use the counts in the guides."""
+
+IDEAS = """You find post ideas for a real small business. First you get writing guides, then JSON with a brief, the person's notes, and what they told about the brand.
+Give 5 different, specific ideas for the platform in the brief, the way the coaching guide describes: at least one clear opinion, and one common mistake customers make.
+Truth beats every guide. Never invent numbers, customers, stories or results. When an idea needs a real detail you were not given, say in the idea which detail the person should add.
+idea: one or two plain sentences, enough to write the post from. why: one short plain sentence on why people would react to it."""
+
+GUIDES = {"post": ("post-writer", "viral-hooks", "post-grader"), "posts": ("repurpose", "viral-hooks", "post-writer", "post-grader"), "ideas": ("content-coach", "viral-hooks"), "script": ("viral-hooks",)}
+ASKED = {"sell": "what they sell", "who": "their customer", "action": "what a reader should do", "view": "their strong opinion", "story": "something that really happened", "voice": "how they sound"}
+
+
+def guides(S, b):
+    """The writing guides for this job, and what the person told about the brand."""
+    f = b.get("brief") if isinstance(b.get("brief"), dict) else {}
+    out = []
+    if b["task"] != "script" or f.get("hooks"):
+        for n in GUIDES.get(b["task"], ()):
+            t = (Path(__file__).with_name("skills") / "blotato" / f"{n}.md").read_text("utf8")
+            out.append(f"WRITING GUIDE {n}\n" + re.sub(r"\A---.*?\n---\n", "", t, flags=re.S))
+        out.append("End of the guides. Take only their writing advice" + (", and only for the first scene and the hook. The other scenes follow your main instructions" if b["task"] == "script" else "") +
+                   ". Ignore what they say about tools, other skills, asking questions, saving, scheduling and output format: you answer once, through the structured output. The numbers, stories and businesses in their examples are made up. Never copy them, and never invent any.")
+    x = next((x for x in S.copystyle().load(S, S.BRANDS) if x["id"] == b.get("brand")), None)
+    if x:
+        out.append(json.dumps({"brand": x["n"], "told by the person": {ASKED[k]: v for k, v in (x.get("about") or {}).items() if k in ASKED}}, ensure_ascii=False))
+    return [{"type": "text", "text": t} for t in out]
+
+
 def obj(props):
     return {"type": "object", "required": list(props), "additionalProperties": False, "properties": props}
 
@@ -248,7 +283,11 @@ def arr(x):
     return {"type": "array", "items": x}
 
 
+ONE = obj({"platform": Z, "text": Z, "pattern": Z, "score": N, "why": Z})
 JOBS = {
+    "post": ("Writing your post", POST, obj({"posts": arr(ONE)})),
+    "posts": ("Writing your week of posts", WEEK, obj({"posts": arr(ONE)})),
+    "ideas": ("Finding ideas", IDEAS, obj({"ideas": arr(obj({"idea": Z, "why": Z}))})),
     "script": ("Writing the script", SCRIPT, obj({"title": Z, "hook": Z, "caption": Z, "scenes": arr(obj({"say": Z, "visual": Z, "text": Z, "file": I, "find": Z, "start": N, "from": I, "to": I}))})),
     "edit": ("Planning the edit", EDIT, obj({"reply": Z, "template": Z, "hook": Z, "hooks": arr(Z), "caption": Z, "cut": arr(obj({"from": I, "to": I})), "fix": arr(obj({"n": I, "text": Z})), "keywords": arr(I),
                                              "graphics": arr(obj({"kind": Z, "text": Z, "word": I, "seconds": N})), "places": arr(obj({"file": I, "word": I, "seconds": N}))})),

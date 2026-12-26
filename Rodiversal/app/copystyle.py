@@ -388,6 +388,15 @@ def ask(S, exe, content, system=None, schema=None, sorry="Claude couldn't study 
     return o["structured_output"]
 
 
+ABOUT = ("sell", "who", "action", "view", "story", "voice")
+
+
+def about(x):
+    """What the person told about a brand, so Claude can write for it."""
+    x = x if isinstance(x, dict) else {}
+    return {k: v for k in ABOUT if (v := str(x.get(k) or "").strip()[:1500])}
+
+
 def brand(S, b):
     """The person's own colors and font, one set for each business."""
     with S.LOCK:
@@ -402,6 +411,8 @@ def brand(S, b):
             f = b.get("font", old.get("font"))  # what isn't sent stays as it was
             n = {"id": old.get("id") or uuid.uuid4().hex[:12], "n": re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:40] or old.get("n") or "My brand",
                  "main": hexc(b.get("main", old.get("main")), "#2447f0"), "second": hexc(b.get("second", old.get("second")), "#ffffff" if "main" in b or old else "#ffd23f"), "font": f if f in FONTS else ""}
+            if t := about(b.get("about", old.get("about"))):
+                n["about"] = t
             if "main" not in b and "second" not in b and (not old or old.get("auto")):
                 n["auto"] = 1  # nobody chose these colors yet, so a brand.txt may
             if n["n"].lower() != str(old.get("n", "")).lower() and any(x["n"].lower() == n["n"].lower() for x in l if x["id"] != n["id"]):

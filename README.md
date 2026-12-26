@@ -15,6 +15,7 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 - **Edit videos:** cut, add subtitles, sounds, transitions, overlays and color looks, then save in several shapes at once.
 - **Edit photos and make designs:** start from a template for posts, stories, covers, calling cards, flyers, invoices and more.
 - **Turn a topic into a video:** Claude writes the script and a free English computer voice reads it, or you record your own.
+- **Write posts:** Claude finds ideas and writes one post or a week of posts for each of your brands.
 - **Copy an editing style:** paste a link to a video you like and use the same style of editing on your own clips.
 - **Import assets from many links at once:** paste one link or a whole list, and Rodiversal downloads them one after another. Pictures become WebP so they take less space, and everything gets a name and a topic.
 - **Keep every brand apart:** name as many brands as you need. Each one has its own logos, photos, videos, sounds and colors, ready in both editors.
@@ -68,6 +69,14 @@ It works with Google Drive, MEGA, MediaFire and Dropbox, and with links that end
 
 In both editors, open **Assets** and pick the brand. A zip or folder may hold a file called `brand.txt` with lines like `Main color: #1A2B3C` and `Second color: #FFCC00`, which sets the brand's colors.
 
+## Write posts
+
+1. In the video editor, open **Create** and click **Posts**.
+2. Pick a brand and click **Tell Claude about** it. You only do this once for each brand.
+3. Say what the post is about, then click **Write the post**, **Give me 5 ideas** or **Make a week of posts**.
+
+This uses your own Claude plan. Check every fact before you post.
+
 ## Something is not working?
 
 **[Report a bug](../../issues/new?template=bug_report.yml)** with a short form. You need a free GitHub account. Reports are public, so leave out private details and never post your phone code or QR code.
@@ -91,6 +100,6 @@ Quick fixes to try first:
 
 ## Other people's work
 
-Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Obsidian, MediaPipe, Mediabunny, Kokoro and eSpeak NG. **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
+Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Obsidian, MediaPipe, Mediabunny, Kokoro and eSpeak NG. **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). Rodiversal is not made by Blotato. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
 
 Only download or use videos, pictures and music you have the right to use.
