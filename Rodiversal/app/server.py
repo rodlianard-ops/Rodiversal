@@ -24,7 +24,7 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-27.25"
+VERSION = "2026-12-27.26"
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -380,11 +380,11 @@ def download(url, kind, job):
             got = []
             for f, k in ([(p, "media") for p in post["photos"]] if kind == "media" else []) + ([(post["song"], "music" if kind == "media" else kind)] if post["song"] else []):
                 keep_copy(f)
-                got.append(ingest(f, f.name, job, k))
+                got.append(library().twins.take(sys.modules[__name__], f, f.name, job, k))
             return {**got[0], "more": got[1:]}
         f = fetch_link(url, d, "ba[ext=m4a]/ba/b" if kind != "media" else "bv*[height<=1920][vcodec^=avc]+ba[ext=m4a]/bv*[height<=1920]+ba/b", job, .6)
         keep_copy(f)
-        return ingest(f, f.name, job, kind)
+        return library().twins.take(sys.modules[__name__], f, f.name, job, kind)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -1280,8 +1280,8 @@ class H(BaseHTTPRequestHandler):
                 t.unlink(missing_ok=True)
                 raise
             if q.get("shelf"):
-                return self.js(start(lambda j: library().add_file(sys.modules[__name__], t, q.get("name", "file"), "", j, q.get("brand", ""))))
-            return self.js(start(lambda j: ingest(t, q.get("name", "clip"), j, q.get("tag", "media"))))
+                return self.js(start(lambda j: library().add_file(sys.modules[__name__], t, q.get("name", "file"), "", j, q.get("brand", ""), bool(q.get("twice")))))
+            return self.js(start(lambda j: library().twins.take(sys.modules[__name__], t, q.get("name", "clip"), j, q.get("tag", "media"), bool(q.get("twice")))))
         if p == "/api/update":
             if EXPORTS or any(j["state"] == "running" for j in list(JOBS.values())):
                 raise Oops("Rodiversal is still working on something. Let it finish first.")

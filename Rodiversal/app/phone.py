@@ -69,6 +69,8 @@ def hand(S):
             if p in PC_ONLY or p == "/api/settings/library" and self.command == "POST":
                 self.close_connection = True
                 return self.js({"error": "Do this one on your computer."}, 400)
+            if p == "/finished/Rodiversal.apk":  # the first phone apps can only save finished files, so the new app comes to them as one
+                self.path = "/Rodiversal.apk"
             return super().handle_one(fn)
 
         def file(self, base, rel, cache=False, ctype=None):

@@ -2,7 +2,11 @@ package com.rodiversal.phone;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.PendingIntent;
 import android.content.*;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -16,6 +20,7 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.*;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.*;
 import android.webkit.*;
@@ -26,7 +31,7 @@ import java.util.*;
 
 /** Shows Rodiversal from the person's own computer. The video work happens there. */
 public class MainActivity extends Activity {
-    private static final int DOOR = 8770, FILES = 1, MIC = 2, STORE = 3, SCAN = 4;
+    private static final int DOOR = 8770, FILES = 1, MIC = 2, STORE = 3, SCAN = 4, ALLOW = 5;
     private SharedPreferences keep;
     private Link link;
     private WebView web;
@@ -37,7 +42,9 @@ public class MainActivity extends Activity {
     private PermissionRequest mic;
     private Camera camera;
     private TextureView film;
-    private boolean scanning;
+    private boolean scanning, updating;
+    private Update fresh;
+    private static int later;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -202,7 +209,7 @@ public class MainActivity extends Activity {
                 base = "http://127.0.0.1:" + p;
             } else said = wrong && any ? "The code is not right. Check it in Settings on your computer." : "I can't find your computer. Check that it is on, Rodiversal is open, \"Use it on your phone\" is turned on, and your phone is on the same Wi-Fi. If you made a new code, scan it again. If it still fails, type the address from Settings below.";
             final String say = said;
-            runOnUiThread(() -> { busy = false; if (isDestroyed()) return; if (say.isEmpty()) show(); else ask(say); });
+            runOnUiThread(() -> { busy = false; if (isDestroyed()) return; if (say.isEmpty()) { show(); news(); } else ask(say); });
         }).start();
     }
 
@@ -250,6 +257,62 @@ public class MainActivity extends Activity {
         web.loadUrl(base + "/");
     }
 
+    // ---------- a newer phone app on the computer ----------
+    private int mine() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (PackageManager.NameNotFoundException e) { return Integer.MAX_VALUE; } }
+
+    private void news() {
+        final String b = base;
+        new Thread(() -> {
+            final Update u = Update.look(b, pass, mine());
+            if (u != null && u.code != later) runOnUiThread(() -> { if (!isFinishing() && !isDestroyed() && !updating) offer(u); });
+        }).start();
+    }
+
+    private void offer(final Update u) {
+        updating = true;
+        new AlertDialog.Builder(this).setTitle("Update the phone app?").setMessage("Your computer has a newer phone app, version " + u.name + ". It takes a few seconds. You stay connected and your projects are not touched.")
+            .setPositiveButton("Update", (d, w) -> { fresh = u; allowed(true); })
+            .setNegativeButton("Later", (d, w) -> { later = u.code; updating = false; })
+            .setOnCancelListener(d -> { later = u.code; updating = false; }).show();
+    }
+
+    /** Android wants the person to allow this app to install its own updates. That is asked one time. */
+    private void allowed(boolean first) {
+        if (getPackageManager().canRequestPackageInstalls()) { install(); return; }
+        if (!first) { updating = false; toast("Not updated. Your app still works as before."); return; }
+        new AlertDialog.Builder(this).setTitle("One switch to turn on").setMessage("Android asks this only the first time. On the next screen, turn on the switch for Rodiversal, then go back.")
+            .setPositiveButton("Continue", (d, w) -> {
+                try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), ALLOW); }
+                catch (ActivityNotFoundException e) { updating = false; toast("This phone does not allow it here. Save the phone app from Settings on your computer instead."); }
+            })
+            .setNegativeButton("Cancel", (d, w) -> updating = false).setOnCancelListener(d -> updating = false).show();
+    }
+
+    private void install() {
+        final Update u = fresh; final String b = base;
+        if (u == null || b == null) { updating = false; return; }
+        toast("Getting the update from your computer");
+        new Thread(() -> {
+            File f = new File(getCacheDir(), "update.apk"); String say = "";
+            try {
+                u.get(b, pass, f);
+                PackageInfo p = getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+                if (p == null || !getPackageName().equals(p.packageName) || p.versionCode <= mine()) throw new IOException("another app");
+                PackageInstaller in = getPackageManager().getPackageInstaller();
+                for (PackageInstaller.SessionInfo old : in.getMySessions()) try { in.abandonSession(old.getSessionId()); } catch (RuntimeException e) { /* already gone */ }
+                PackageInstaller.SessionParams q = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                q.setAppPackageName(getPackageName()); q.setSize(f.length());
+                int id = in.createSession(q);
+                try (PackageInstaller.Session s = in.openSession(id)) {
+                    try (InputStream i = new FileInputStream(f); OutputStream o = s.openWrite("app", 0, f.length())) { byte[] x = new byte[1 << 16]; int n; while ((n = i.read(x)) >= 0) o.write(x, 0, n); s.fsync(o); }
+                    s.commit(PendingIntent.getBroadcast(this, id, new Intent(this, Installed.class), PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
+                }
+            } catch (Exception e) { say = "The update could not be downloaded. Your app still works as before."; }
+            finally { f.delete(); }
+            final String t = say; runOnUiThread(() -> { updating = false; if (!t.isEmpty()) toast(t); });
+        }).start();
+    }
+
     private void lost() { root.post(() -> { if (web != null) connect(keep.getString("host", ""), keep.getString("code", "")); }); }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 
@@ -257,6 +320,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() { if (web != null) web.destroy(); if (link != null) link.close(); super.onDestroy(); }
 
     @Override protected void onActivityResult(int q, int r, Intent d) {
+        if (q == ALLOW) { allowed(false); return; }
         if (q != FILES || picking == null) return;
         Uri[] u = null;
         if (r == RESULT_OK && d != null) {
@@ -275,6 +339,7 @@ public class MainActivity extends Activity {
 
     // ---------- finished files, saved in the phone's Download folder ----------
     private final class Bridge {
+        @JavascriptInterface public int version() { return mine(); }
         @JavascriptInterface public void save(final String path) {
             if (path == null || !path.matches("/finished(-photos)?/[^/\\\\?#]+")) return;
             runOnUiThread(() -> MainActivity.this.save(path));

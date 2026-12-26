@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import labels
 import sites
+import twins
 
 UA = {"User-Agent": "video-editor/1.0"}
 BASE = {"pexels": "https://api.pexels.com/v1/", "pixabay": "https://pixabay.com/api/", "commons": "https://commons.wikimedia.org/w/api.php", "openverse": "https://api.openverse.org/v1/"}
@@ -556,15 +557,22 @@ def bring_brands(S, ids):
             S.write_json(S.BRANDS, l)
 
 
-def shelve(S, src, name, group, words, job, force="", brand=""):
+def shelve(S, src, name, group, words, job, force="", brand="", twice=False):
     """One file into My assets, sorted by what it is, or by force. Returns None for kinds this app can't use."""
     ext, src = Path(name).suffix.lower(), Path(src)
     if ext not in S.IMG | S.AUD | VID | {".cube"} or not src.stat().st_size:
         return None
     key = hashlib.sha1((f"{name}|{src.stat().st_size}|{group}" + (f"|{brand}" if brand else "")).encode()).hexdigest()[:16]
-    old = known(S, key)
+    total = twins.total(src)
+    old = None if twice else known(S, key)
+    if old and old.get("sum", total) == total:
+        return {**old, "twin": "again"}
+    if twice or old:
+        key = uuid.uuid4().hex[:16]
+    place = lambda x: bool(x.get("shelf")) and (homed(S, [x])[0].get("brand") or "") == brand
+    old = None if twice or force else twins.same_file(S, total, place)
     if old:
-        return old
+        return {**old, "twin": "same"}
     h, more = force or hint(words + " " + name), {}
     if ext == ".cube":
         if src.stat().st_size > 60_000_000:
@@ -614,10 +622,11 @@ def shelve(S, src, name, group, words, job, force="", brand=""):
             shelf = "sticker" if see and h != "overlay" else h if h in ("overlay", "background") else "picture"
             if shelf == "overlay" and not see:
                 more = {"mix": "multiply" if re.search(r"(?i)paper|white", words + name) else "screen"}
-    a.update(name=Path(name).stem.replace("_", " ").strip()[:80] or name, shelf=shelf, group=group[:60], skey=key, **({"brand": brand} if brand else {}), **({"where": inner(str(words), group)} if words and words != group else {}), **more)
-    S.write_json(S.MEDIA / a["id"] / "meta.json", a)
-    with LK:
-        KEYS[key] = a["id"]
+    a.update(name=Path(name).stem.replace("_", " ").strip()[:80] or name, shelf=shelf, group=group[:60], skey=key, sum=total, **({"brand": brand} if brand else {}), **({"where": inner(str(words), group)} if words and words != group else {}), **more)
+    a = twins.settle(S, a, place, twice or bool(force))
+    if not a.get("twin"):
+        with LK:
+            KEYS[key] = a["id"]
     return a
 
 
@@ -627,10 +636,14 @@ def room(S, keep=2_000_000_000):
 
 
 def tidy(out, skip, bad):
-    return {"added": [a["id"] for a in out], "assets": [labels.dress(a) for a in out], "skipped": skip, "bad": bad[:20], "nbad": len(bad)}
+    """assets is everything that is here now. Those that were here before are marked twin, and only the others are in added."""
+    l = {}
+    for a in sorted(out, key=lambda a: bool(a.get("twin"))):
+        l.setdefault(a["id"], a)
+    return {"added": [i for i, a in l.items() if not a.get("twin")], "had": sum(bool(a.get("twin")) for a in out), "assets": [labels.dress(l[i]) for i in dict.fromkeys(a["id"] for a in out)], "skipped": skip, "bad": bad[:20], "nbad": len(bad)}
 
 
-def add_file(S, src, name, group, job, brand=""):
+def add_file(S, src, name, group, job, brand="", twice=False):
     """From the page: one file, or a zip with a whole pack in it."""
     try:
         room(S)
@@ -641,7 +654,7 @@ def add_file(S, src, name, group, job, brand=""):
             return add_zip(S, src, Path(name).stem, job, 0, brand)
         if Path(name).suffix.lower() in (".rar", ".7z"):
             raise S.Oops("Open that .rar or .7z file on your computer first and take the files out. Then add the folder here.")
-        a = shelve(S, src, Path(name).name, group, group, job, "", brand)
+        a = shelve(S, src, Path(name).name, group, group, job, "", brand, twice)
         return tidy([a] if a else [], 0 if a else 1, [])
     finally:
         Path(src).unlink(missing_ok=True)
@@ -951,6 +964,15 @@ def limit(b):
     return n if n in (50, 200, 1000) else 0
 
 
+def remember(S, i, link):
+    """This link gives a file that is here already, so it needn't be downloaded again."""
+    with LK:
+        a = S.get_asset(i)
+        if link != a.get("link") and link not in a.get("links", []):
+            a["links"] = [*a.get("links", []), link]
+            S.write_json(S.meta_path(i), a)
+
+
 def pull(S, links, job, most=0, whole=False, zips=(), brand=""):
     """Downloads links into My assets, at most so many files from each. With whole, a link is one pack: its files stay
     together under its name, and a problem that will pass is raised, so the queue can wait and go on."""
@@ -993,7 +1015,7 @@ def pull(S, links, job, most=0, whole=False, zips=(), brand=""):
             if whole and hasattr(e, "wait"):
                 raise
             bad.append(str(e))
-    have = {a["link"]: a for a in S.list_assets() if a.get("link") and (a.get("brand") or "") == brand}
+    have = {k: {**a, "twin": "again" if k == a.get("link") else "same"} for a in S.list_assets() if (a.get("brand") or "") == brand for k in [*a.get("links", []), *([a["link"]] if a.get("link") else [])]}
 
     def one(x):
         i, key, name, path = x
@@ -1039,8 +1061,11 @@ def pull(S, links, job, most=0, whole=False, zips=(), brand=""):
                 return
             a = shelve(S, f, name, group, path, {}, "", brand)
             if a:
-                a["link"] = i
-                S.write_json(S.meta_path(a["id"]), a)
+                if a.get("twin"):
+                    remember(S, a["id"], i)
+                else:
+                    a["link"] = i
+                    S.write_json(S.meta_path(a["id"]), a)
                 out.append(a)
             else:
                 count("skip")
@@ -1061,7 +1086,9 @@ def pull(S, links, job, most=0, whole=False, zips=(), brand=""):
         list(t.map(one, todo))
     if halt and whole and not hasattr(halt[0], "over"):
         raise halt[0]
-    return {**tidy(list({a["id"]: a for a in out}.values()), no["skip"], bad + [str(e) for e in halt[:1]]), "left": no["left"], "old": no["old"], "lots": no["lots"], "again": bool(halt), "name": top or (out[0]["name"] if out else "")}
+    if whole:  # a list that goes on after a stop: what it brought before still counts as its own
+        out = [{k: v for k, v in a.items() if k != "twin"} if a.get("twin") == "again" else a for a in out]
+    return {**tidy(out, no["skip"], bad + [str(e) for e in halt[:1]]), "left": no["left"], "old": no["old"], "lots": no["lots"], "again": bool(halt), "name": top or (out[0]["name"] if out else "")}
 
 
 # ---------- a long list of links, one after another, that can be stopped and continued on another day ----------
@@ -1154,8 +1181,8 @@ def queue_run(S, job):
                 r = pull(S, [(x["kind"], x["i"], x["key"])], QN["part"], x["limit"], True, zips)
                 tries = 0
                 if not job.get("stop"):
-                    p = [a for a in r["assets"] if a.get("was") and a.get("now")]
-                    new = {"state": "done" if r["assets"] or not r["nbad"] else "fail", "name": r["name"] or x["name"], "added": len(r["assets"]), "pics": len(p), "was": sum(a["was"] for a in p),
+                    p = [a for a in r["assets"] if a.get("was") and a.get("now") and not a.get("twin")]
+                    new = {"state": "done" if r["assets"] or not r["nbad"] else "fail", "name": r["name"] or x["name"], "added": len(r["added"]), "same": r["had"], "pics": len(p), "was": sum(a["was"] for a in p),
                            "now": sum(a["now"] for a in p), "left": r["left"], "old": r["old"], "lots": r["lots"], "again": r["again"], "skipped": r["skipped"], "nbad": r["nbad"], "bad": r["bad"][:5]}
             except S.Oops as e:
                 if "out of space" in str(e):

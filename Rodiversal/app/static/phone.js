@@ -15,6 +15,11 @@
     return r;
   };
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (!a) return; const u = new URL(a.href, location.href); if (u.origin === location.origin && /^\/finished(-photos)?\//.test(u.pathname)) { e.preventDefault(); save(u.pathname); } }, true);
+  if (location.pathname === '/' && app && !app.version) addEventListener('DOMContentLoaded', () => {
+    // the first phone apps can't update themselves yet, so this one saves the file in the phone's Download folder
+    const d = document.createElement('div'); d.id = 'pup'; d.innerHTML = '<b>There is a new phone app</b><span>Install this one by hand. After that, the app offers its own updates.</span><button class="go">Get it</button><button>Later</button>';
+    const [go, no] = d.querySelectorAll('button'); no.onclick = () => d.remove(); go.onclick = () => { save('/finished/Rodiversal.apk'); go.hidden = true; no.textContent = 'Close'; d.querySelector('span').textContent = 'When the phone says it is saved, open your Files app, go to Download, tap Rodiversal.apk and choose Install.'; }; (document.querySelector('header') || document.body.firstElementChild).after(d);
+  });
   if (video) root.classList.add('rpe', 'rpv');
   if (!video && !photo) return;
 

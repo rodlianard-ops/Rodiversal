@@ -19,6 +19,7 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 - **Copy an editing style:** paste a link to a video you like and use the same style of editing on your own clips.
 - **Import assets from many links at once:** paste one link or a whole list, and Rodiversal downloads them one after another. Pictures become WebP so they take less space, and everything gets a name and a topic.
 - **Keep every brand apart:** name as many brands as you need. Each one has its own logos, photos, videos, sounds and colors, ready in both editors.
+- **No doubles:** a file you already have is not saved twice, even under another name. The same song from another download is noticed too.
 
 Your projects stay on your computer. Some tools use the internet: Claude for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
@@ -43,6 +44,8 @@ The computer does the work, so it has to be on with Rodiversal open. Phone and c
 4. Open the app, tap **Scan the QR code** and point the phone at the QR code in Settings on your computer. You can also type the code under it.
 
 You do this once. The app remembers your computer. Only share the QR code with people who may see your files.
+
+**Updates:** from version 1.2 on, the app asks to update when it connects to a computer that has a newer one. Tap **Update**, then **Install**. If you have an older version, install the new one by hand once.
 
 **It can't find your computer?** Check that both are on the same Wi-Fi and that Rodiversal is open. If it still fails, type the address shown under the code in Settings.
 

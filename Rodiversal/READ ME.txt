@@ -32,6 +32,10 @@ downloaded one after another. You can stop, and continue on another day. You can
 To use Rodiversal on an Android phone, open Settings, turn on Use it on your phone, and scan the QR code with the phone app. You do that once. The phone app file is Rodiversal.apk in the app folder, under static, and Settings has a link to save it. Phone and computer must be on the same Wi-Fi.
 Posts with Claude: in the video editor open Create, then Posts. Pick a brand, tell Claude about it once, and let it
 write one post, find 5 ideas or make a week of posts. The writing guides are ContentSkills by Blotato (MIT license).
+Phone app updates: when the phone connects and this computer has a newer phone app, it asks to update. Tap Update,
+then Install. The first time, Android also asks to allow Rodiversal to install its updates.
+No doubles: a file you already have is not saved again, even under another name. Songs are also compared by how
+they sound, so the same song from another download is noticed too. A brand keeps its own files, apart from My assets.
 Brand assets: on the Assets page click Brand assets, type a name and click Add brand. Every brand keeps its own
 files, apart from My assets and from the other brands. Both editors show your brands under Assets. A zip or a
 folder may hold a file called brand.txt with lines like "Main color: #1A2B3C" and "Second color: #FFCC00".
