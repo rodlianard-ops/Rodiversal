@@ -38,6 +38,12 @@ You need Windows 10 or 11 and an internet connection. The AI tools also need you
 5. Rodiversal opens in your browser. Use the ROD shortcut on your desktop from then on.
 6. For the AI tools, open **Settings**, pick Claude or ChatGPT under **Who does your edits?**, and connect your own account.
 
+## Updates
+
+From version 1.3 on, the home page tells you when there is a new version. Click **Update now**. Rodiversal downloads it from this page, checks that it arrived complete, and opens again by itself. Your projects, notes and finished files stay as they are.
+
+**Have version 1.2 or older?** Update by hand once: [download the new Rodiversal.zip](../../releases/latest/download/Rodiversal.zip), click **Update** on the Rodiversal home page and pick the zip. You don't have to extract it.
+
 ## Change a video with comments
 
 1. Open the video and stop where you want a change.

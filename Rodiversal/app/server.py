@@ -24,7 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.27"
+VERSION = "2026-12-28.28"
+RELEASE = "1.3"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -443,6 +444,11 @@ def claude_env():
 
 def gpt():
     import gpt as m
+    return m
+
+
+def newer():
+    import newer as m
     return m
 
 
@@ -1254,6 +1260,8 @@ class H(BaseHTTPRequestHandler):
             return self.file(MEDIA, p[7:], True)
         if p.startswith("/finished/"):
             return self.file(finished_in("videos", OUT, p[10:]), p[10:])
+        if p == "/api/newer":
+            return self.js(newer().state(sys.modules[__name__], "now=1" in self.path))
         if p == "/api/ping":
             return self.js({"app": "rodiversal", "version": VERSION, "root": str(ROOT)})
         if p == "/api/shelf/queue":
@@ -1370,6 +1378,8 @@ class H(BaseHTTPRequestHandler):
             return self.js(start(lambda j: scene().edit(me, b, j)))
         if p == "/api/scene":
             return self.js(start(lambda j: scene().design(me, b, j)))
+        if p == "/api/newer/get":
+            return self.js(start(lambda j: newer().get(me, j)))
         if p == "/api/scene/get":
             return self.js(start(lambda j: scene().get(me, j)))
         if p == "/api/robot/do":
@@ -1642,6 +1652,8 @@ def main():
     for d in TMP.iterdir():
         shutil.rmtree(d, ignore_errors=True) if d.is_dir() else d.unlink(missing_ok=True)
     print("Rodiversal is running at " + url)
+    if (DATA / "go on.txt").is_file():
+        threading.Timer(2, lambda: newer().go_on(me)).start()
     if not os.environ.get("RODIVERSAL_NO_BROWSER"):
         threading.Timer(.6, lambda: webbrowser.open(url)).start()
     try:

@@ -31,7 +31,7 @@ body #top{border:0;background:none;padding:10px 14px 6px}#top button:not(#home):
 .card .snd svg{stroke:#fff}
 
 /* home */
-header+.two{gap:18px;padding:6px max(3vw,16px) 0}.two section{border-radius:44px;padding:clamp(24px,3vw,42px);position:relative;overflow:hidden}.two section>*{position:relative}
+header+.two,#new+.two{gap:18px;padding:6px max(3vw,16px) 0}.two section{border-radius:44px;padding:clamp(24px,3vw,42px);position:relative;overflow:hidden}.two section>*{position:relative}
 body .ph{background:var(--s1);color:var(--ink)}body .vi{background:var(--s2);color:var(--ink)}
 .two h1{font-size:clamp(34px,4vw,50px);line-height:1.08}.two p{color:var(--ink)}.ph p{padding-right:120px}#info{padding:0}
 .two form input,.two form select{background:var(--field);color:var(--ink);border-radius:20px;padding:6px 16px}

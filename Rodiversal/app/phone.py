@@ -8,7 +8,7 @@ LETTERS, ROUNDS, MOST = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 200_000, 65536
 ON = {"srv": None, "udp": None, "key": b"", "id": b"", "seen": 0, "live": set()}
 LK, WAITING = threading.RLock(), threading.BoundedSemaphore(48)
 # these open windows on the computer, stop it or change who may use it, so only the computer itself may do them
-PC_ONLY = {"/api/settings/chatgpt", "/api/chatgpt/get", "/api/connect", "/api/robot/do", "/api/robot/next", "/api/robot/tell", "/api/scene/get", "/api/quit", "/api/update", "/api/open-folder", "/api/posts/pick", "/api/posts/project", "/api/posts/look", "/api/settings/claude", "/api/claude/sign-in", "/api/shelf/folder", "/api/phone"}
+PC_ONLY = {"/api/settings/chatgpt", "/api/chatgpt/get", "/api/connect", "/api/robot/do", "/api/robot/next", "/api/robot/tell", "/api/scene/get", "/api/quit", "/api/update", "/api/newer", "/api/newer/get", "/api/open-folder", "/api/posts/pick", "/api/posts/project", "/api/posts/look", "/api/settings/claude", "/api/claude/sign-in", "/api/shelf/folder", "/api/phone"}
 
 
 def port(S):
