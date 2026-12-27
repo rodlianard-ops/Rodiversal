@@ -14,25 +14,51 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 
 - **Edit videos:** cut, add subtitles, sounds, transitions, overlays and color looks, then save in several shapes at once.
 - **Edit photos and make designs:** start from a template for posts, stories, covers, calling cards, flyers, invoices and more.
-- **Turn a topic into a video:** Claude writes the script and a free English computer voice reads it, or you record your own.
-- **Write posts:** Claude finds ideas and writes one post or a week of posts for each of your brands.
+- **Add effects in one click:** snap zoom, paper cutout, chat takeover, headline storm, green screen, phone mockup, magazine cover and more.
+- **Leave comments on your video:** stop where you want a change, type it, and Claude or ChatGPT does it. One Undo takes it back.
+- **Design a scene:** describe it and get a finished animated clip, in 3D, cut paper, big type and more.
+- **Edit from a chat:** tell your own Claude or ChatGPT app what to make or change.
+- **Turn a topic into a video:** Claude or ChatGPT writes the script and a free English computer voice reads it, or you record your own.
+- **Write posts:** find ideas and write one post or a week of posts for each of your brands.
 - **Copy an editing style:** paste a link to a video you like and use the same style of editing on your own clips.
 - **Import assets from many links at once:** paste one link or a whole list, and Rodiversal downloads them one after another. Pictures become WebP so they take less space, and everything gets a name and a topic.
 - **Keep every brand apart:** name as many brands as you need. Each one has its own logos, photos, videos, sounds and colors, ready in both editors.
 - **No doubles:** a file you already have is not saved twice, even under another name. The same song from another download is noticed too.
 
-Your projects stay on your computer. Some tools use the internet: Claude for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
+Your projects stay on your computer. Some tools use the internet: Claude or ChatGPT for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
 ## Set it up on your computer
 
-You need Windows 10 or 11 and an internet connection. The AI tools also need your own paid Claude plan.
+You need Windows 10 or 11 and an internet connection. The AI tools also need your own account: a paid Claude plan, or ChatGPT. How much you can do with ChatGPT depends on your plan.
 
 1. [Download Rodiversal.zip](../../releases/latest/download/Rodiversal.zip).
 2. Right-click the zip, choose **Extract All**, and keep the folder somewhere simple, like Videos.
 3. Open the folder and double-click **Start Rodiversal**. The first time, it installs the free tools it needs. That can take 10 minutes or more.
 4. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
 5. Rodiversal opens in your browser. Use the ROD shortcut on your desktop from then on.
-6. For the AI tools, open **Settings** and connect your own Claude account.
+6. For the AI tools, open **Settings**, pick Claude or ChatGPT under **Who does your edits?**, and connect your own account.
+
+## Change a video with comments
+
+1. Open the video and stop where you want a change.
+2. Click **Comment**, type what should change, and save it. Add as many as you like.
+3. Click **Do my comments**. Look at the result, and click **Undo** if you don't like it.
+
+## Edit from a chat
+
+You can ask your own Claude or ChatGPT app to make and edit videos in Rodiversal. The computer has to be on.
+
+1. In Rodiversal, open **Settings** and find **Edit from a chat**.
+2. Connect the app you use: the Claude app, Claude Code or ChatGPT.
+3. Start a new chat there and ask, for example:
+   - "Do the comments on my last video in Rodiversal."
+   - "Make the video for tomorrow from my content calendar in Rodiversal."
+
+For a content calendar, the chat must be able to see it: give it the file, connect your Google Sheet, or paste the text. This part is new, so please report what doesn't work.
+
+## Design a scene
+
+In the video editor, open **Animate** and describe what you want to see. The first time, click **Get the scene maker**, which downloads about 400 MB. A scene takes several minutes and uses your own Claude or ChatGPT plan.
 
 ## Set it up on your Android phone
 
@@ -75,10 +101,10 @@ In both editors, open **Assets** and pick the brand. A zip or folder may hold a 
 ## Write posts
 
 1. In the video editor, open **Create** and click **Posts**.
-2. Pick a brand and click **Tell Claude about** it. You only do this once for each brand.
+2. Pick a brand and click the button that tells Claude or ChatGPT about it. You only do this once for each brand.
 3. Say what the post is about, then click **Write the post**, **Give me 5 ideas** or **Make a week of posts**.
 
-This uses your own Claude plan. Check every fact before you post.
+This uses your own Claude or ChatGPT plan. Check every fact before you post.
 
 ## Something is not working?
 
@@ -103,6 +129,6 @@ Quick fixes to try first:
 
 ## Other people's work
 
-Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Obsidian, MediaPipe, Mediabunny, Kokoro and eSpeak NG. **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). Rodiversal is not made by Blotato. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
+Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Codex, HyperFrames, GSAP, Three.js, Obsidian, MediaPipe, Mediabunny, Kokoro and eSpeak NG. **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). Rodiversal is not made by Blotato. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
 
 Only download or use videos, pictures and music you have the right to use.

@@ -15,3 +15,5 @@ html.rp{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 .rp #tl{touch-action:pan-x pan-y;overscroll-behavior:contain}.rp #tl .b{touch-action:pan-x pan-y}.rp #tl .b.sel{touch-action:none}.rp #tl .b u{width:14px}.rp #tl .b.sel u{width:24px;background:rgba(255,255,255,.6)}
 .rp input,.rp select,.rp textarea{font-size:16px}
 #pup{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 16px 14px;padding:18px 20px;border-radius:28px;background:var(--tint)}#pup b,#pup span{flex:1 0 100%}#pup .go{background:var(--blue);color:var(--on);font-weight:700}
+
+.rp #bar [data-act=comment] svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.rp #bar [data-act=comment] span{display:none}

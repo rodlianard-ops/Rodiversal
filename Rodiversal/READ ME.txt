@@ -6,7 +6,7 @@ RODIVERSAL
 3. A ROD shortcut appears on your desktop. Use it from then on, and don't move this folder.
    Rodiversal opens in your browser. Use Chrome. It runs in the background with no window.
    To turn it off, click Quit on the home page.
-4. On the home page, open Settings and connect your own Claude account. You do this once.
+4. On the home page, open Settings, pick Claude or ChatGPT, and connect your own account. You do this once.
 
 TEMPLATES
 On the home page, click Start from a template. Pick a topic, a size, or search for a
@@ -51,6 +51,33 @@ Starter pack   stickers, 3D icons, overlays, backgrounds, color looks and sounds
                Open My assets and click Add the starter pack. Free for business videos, no credit needed.
 Topic to video can find free clips for your scenes by itself.
 
+CLAUDE OR CHATGPT
+In Settings, pick who does your edits. You can switch any time. Where this file says Claude, ChatGPT does the
+same job when you picked it. ChatGPT works through Codex, a free tool from OpenAI (Apache 2.0 license). It comes with
+the ChatGPT app, or Settings can download it.
+
+EDIT FROM A CHAT
+Open Settings and connect Rodiversal to the Claude app, Claude Code or ChatGPT. Then ask in a chat, for example:
+"Edit my last video in Rodiversal: cut the pauses and make the title bigger."
+"Look in my content calendar for tomorrow and make that video in Rodiversal."
+It must be able to see the calendar: a file, a Google Sheet you connected there, or text you paste.
+It works on this computer, with your own account. Each person who gets Rodiversal connects their own.
+
+COMMENTS
+Stop the video anywhere and click Comment (or press C). Say what should change at that moment. Add as many as
+you like, then open Ask Claude and click Do my comments. One Undo takes everything back.
+Check the pictures, in the same place, lets Claude look for covered faces and text that is hard to read.
+
+EFFECTS
+Open Graphics. Snap zoom, Dolly zoom, Orbit, Phone mockup and the others are at the top. Effects with a person
+in them need one person clearly in view. B-roll card and Paper collage dress up your own photos and clips.
+Zoom portal and Zoom through play between two clips.
+
+DESIGN A SCENE
+Open Animate and say what to show. Claude designs the scene, checks its own pictures, improves it and draws
+the clip. The first time, it downloads a free scene maker (about 400 MB). One scene takes several minutes.
+If Lemo-Opuscar is installed on this computer, its film styles are in the list too.
+
 COPY A STYLE
 In the video editor, open Templates and paste a link to a video you like. Claude studies how it
 was edited and makes a template you can use on your own clips. It copies the editing, not the video.
@@ -71,6 +98,9 @@ Node.js       runs Remotion
 Remotion      animated videos (free for people and companies of up to 3; bigger
               companies need a license from remotion.dev)
 Whisper       subtitles
+HyperFrames   draws the designed scenes (free, Apache 2.0 license, downloads when you ask for it)
+GSAP          movement in those scenes (free, gsap.com/standard-license)
+Three.js      3D in those scenes (free, MIT license)
 yt-dlp        downloads from links
 Obsidian      your notes and rules, in the Notes folder
 

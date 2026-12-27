@@ -214,7 +214,19 @@ GRAPHICS = """Graphics you can use, with how their text is written. Lines are se
 - search: what someone types in a search bar.
 - big: up to three short lines, the middle one is huge.
 - label: one or two words. stamp: one word. emoji: one emoji. place: a place, then a detail.
+- storm: 3 to 5 short headlines, then one bigger line that lands on top. Fills the picture. Only headlines that are true in general, never made-up news.
+- growth: a title, the number it starts at, the number it ends at. Only for real numbers.
+- checkpop: a title, then 2 to 4 short points that get ticked. For things to do or look for.
+- takeover: a full screen chat. The first line is a name or role such as Neighbor, then one message per line, > for replies. At most one per video.
+- glass: one short line, and a second one if needed, on a glass card. For a calm key point.
 - end: the business or page name, a short offer, then what to do. Only for the last scene."""
+
+CAMERA = """
+Camera effects, used the same way as a graphic. They change the whole picture and need a person in view, except digital, studio and phone. Use at most one every 8 seconds, only where it makes a point land, for 1.5 to 4 seconds. text is empty unless it says so.
+- snap: the camera jumps onto the face, for a surprise or a key word. dolly: the background rushes in, for a shock. digital: zooms in steps like a phone, text is how far such as 3x.
+- escape: the person sticks out of a shrinking frame. framebreak: the person steps through a frame. papercut: the person as a paper cutout, text is 2 to 4 strong words.
+- studio: pulls back to show the video on a studio screen. phone: the video plays in a phone, when talking about posts or apps.
+- magazine: a cover with the name behind the person, text is the name, a small line, then 2 or 3 headlines. orbit: 3 to 5 words circle the person, one per line, each with an emoji."""
 
 SCRIPT = """You write and plan short narrated videos for social media. You get JSON with a brief, the person's own notes, and pictures of files they picked.
 Write the script scene by scene. A voice reads "say" out loud, and the picture for that scene is made from the rest.
@@ -237,7 +249,7 @@ EDIT = """You are a video editor. The person filmed themselves talking and wants
 - places: extra files to show full screen while the person keeps talking, only where they really fit. word and seconds the same way, 1.5 to 4 seconds. Not at the same time as a graphic.
 - reply: two short, plain sentences on what you did.
 Nothing you place may start inside a part you cut.
-""" + GRAPHICS
+""" + GRAPHICS + CAMERA
 
 
 # ---------- posts, written with Blotato's free content skills (skills/blotato, MIT) ----------

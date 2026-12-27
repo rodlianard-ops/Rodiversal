@@ -24,7 +24,7 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-27.26"
+VERSION = "2026-12-28.27"
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -47,7 +47,7 @@ def downloads():
     d = Path(d) if d else Path.home() / "Downloads"
     d.mkdir(parents=True, exist_ok=True)
     return d
-JOBS, LOCK, EXPORTS = {}, threading.Lock(), {}
+JOBS, LOCK, EXPORTS, EDITED = {}, threading.Lock(), {}, {}
 IMG = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".avif"}
 AUD = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac", ".opus", ".wma"}
 
@@ -427,6 +427,8 @@ def find_claude():
 
 def claude_exe():
     """Claude Code, if it is there and this person wants the app to use it."""
+    if gpt().chosen(sys.modules[__name__]):
+        return gpt().exe(sys.modules[__name__])
     if maker().conf(sys.modules[__name__]).get("claude") == "off":
         raise Oops("Claude is not connected. Sign in to your account in Settings, on the home page.")
     exe = find_claude()
@@ -437,6 +439,21 @@ def claude_exe():
 
 def claude_env():
     return maker().claude_env(sys.modules[__name__])
+
+
+def gpt():
+    import gpt as m
+    return m
+
+
+def scene():
+    import scene as m
+    return m
+
+
+def robot():
+    import robot as m
+    return m
 
 
 def maker():
@@ -470,6 +487,8 @@ def ask_claude(b, job):
     job["progress"] = .3
     data = json.dumps({"request": str(b.get("request", ""))[:4000], "notes": read_notes(), "options": b.get("options"), "script_format": b.get("script_format"),
                        "video": b.get("video"), "transcript": b.get("transcript")}, ensure_ascii=False)
+    if gpt().chosen(sys.modules[__name__]):
+        return gpt().ask(sys.modules[__name__], data, BRAIN, SCHEMA, "Claude couldn't do that. ")
     # no tools, no plugins, no saved session: Claude can only answer, it can't touch files
     try:
         r = subprocess.run([exe, "-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
@@ -1136,7 +1155,8 @@ class H(BaseHTTPRequestHandler):
 
     def handle_one(self, fn):
         global LAST
-        LAST = time.time()
+        if not self.path.startswith(("/api/robot/next", "/api/robot/edited")):
+            LAST = time.time()
         if not self.ok_origin():
             self.close_connection = True
             return self.js({"error": "Blocked"}, 403)
@@ -1175,9 +1195,15 @@ class H(BaseHTTPRequestHandler):
             return self.file(STATIC, "settings.html")
         if p == "/api/settings":
             me = sys.modules[__name__]
-            return self.js({"account": maker().account(me), "voice": maker().have_voice(me)})
+            return self.js({"account": maker().account(me), "chatgpt": gpt().state(me), "voice": maker().have_voice(me)})
         if p == "/api/settings/library":
             return self.js(library().state(sys.modules[__name__]))
+        if p == "/api/scene":
+            return self.js(scene().state())
+        if p == "/api/connect":
+            return self.js(robot().links(sys.modules[__name__]))
+        if p == "/api/robot/edited":
+            return self.js({"at": EDITED.get(parse_qs(u.query).get("id", [""])[0], 0)})
         if p == "/api/phone":
             import phone
             return self.js(phone.state(sys.modules[__name__]))
@@ -1257,7 +1283,8 @@ class H(BaseHTTPRequestHandler):
                 ok = True
             except Oops:
                 ok = False
-            return self.js({"claude": {k: v for k, v in maker().account(sys.modules[__name__]).items() if k in ("installed", "signed_in")}, "remotion": ok})
+            me = sys.modules[__name__]
+            return self.js({"claude": {k: v for k, v in (gpt() if gpt().chosen(me) else maker()).account(me).items() if k in ("installed", "signed_in")}, "remotion": ok})
         if p.startswith("/api/project/"):
             f = proj_path(p[13:])
             if not f.exists():
@@ -1265,7 +1292,17 @@ class H(BaseHTTPRequestHandler):
             return self.js(json.loads(f.read_text("utf8")))
         if p.startswith("/api/job/"):
             j = JOBS.get(p[9:])
+            if j and "Claude" in j["note"] + str(j.get("error")) and gpt().chosen(sys.modules[__name__]):
+                j = {**j, "note": j["note"].replace("Claude", "ChatGPT"), **({"error": j["error"].replace("Claude", "ChatGPT")} if j.get("error") else {})}
             return self.js(j or {"state": "error", "error": "The program was restarted. Try that again."})
+        if p in ("/app.js", "/video/app.js") and gpt().chosen(sys.modules[__name__]):   # the buttons name the one you picked
+            t = re.sub(r"\bClaude Code\b|\bClaude\b", "ChatGPT", (STATIC / "app.js").read_text("utf8")).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", TYPES[".js"])
+            self.send_header("Content-Length", str(len(t)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(t)
         return self.file(STATIC, p.lstrip("/"))
 
     def post(self):
@@ -1328,6 +1365,24 @@ class H(BaseHTTPRequestHandler):
             raw = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1 << 22))
             return self.js(start(lambda j: cutout(raw, j)))
         b = self.body()
+        me = sys.modules[__name__]
+        if p == "/api/edit":
+            return self.js(start(lambda j: scene().edit(me, b, j)))
+        if p == "/api/scene":
+            return self.js(start(lambda j: scene().design(me, b, j)))
+        if p == "/api/scene/get":
+            return self.js(start(lambda j: scene().get(me, j)))
+        if p == "/api/robot/do":
+            return self.js(start(lambda j: robot().do(me, b, j)))
+        if p == "/api/robot/next":
+            return self.js(robot().nxt())
+        if p == "/api/robot/tell":
+            return self.js(robot().tell(b))
+        if p == "/api/robot/edited":
+            EDITED[pid_ok(b.get("id"))] = time.time()
+            return self.js({"ok": 1})
+        if p == "/api/connect":
+            return self.js(robot().connect(me, b))
         if p == "/api/stop":
             if b.get("id") in JOBS:
                 JOBS[b["id"]]["stop"] = 1
@@ -1404,10 +1459,15 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/claude":
             return self.js(start(lambda j: ask_claude(b, j)))
         if p == "/api/claude/sign-in":
-            return self.js(maker().set_account(sys.modules[__name__], {"do": "sign-in"}))
+            me = sys.modules[__name__]
+            return self.js((gpt() if gpt().chosen(me) else maker()).set_account(me, {"do": "sign-in"}))
         if p == "/api/phone":
             import phone
             return self.js(phone.do(sys.modules[__name__], b))
+        if p == "/api/settings/chatgpt":
+            return self.js(gpt().set_account(me, b))
+        if p == "/api/chatgpt/get":
+            return self.js(start(lambda j: gpt().get(me, j)))
         if p == "/api/settings/claude":
             return self.js(maker().set_account(sys.modules[__name__], b))
         if p == "/api/voice/get":
@@ -1588,6 +1648,7 @@ def main():
         s.serve_forever()
     except KeyboardInterrupt:
         pass
+    robot().close()
     s.server_close()
 
 

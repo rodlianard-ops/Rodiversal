@@ -363,13 +363,15 @@ def photo_post(S, exe, post, d, job):
     return save(S, template(ask(S, exe, said), [3. * k for k in range(1, n)], dur, i["w"], i["h"], post["name"], n))
 
 
-def ask(S, exe, content, system=None, schema=None, sorry="Claude couldn't study that video. "):
+def ask(S, exe, content, system=None, schema=None, sorry="Claude couldn't study that video. ", limit=420):
+    if S.gpt().chosen(S):
+        return S.gpt().ask(S, content, system or EYE, schema or SCHEMA, sorry, limit)
     # no tools, no plugins, no saved session: Claude can only look and answer
     msg = json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n"
     try:
         r = subprocess.run([exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                             "--disable-slash-commands", "--no-session-persistence", "--system-prompt", system or EYE, "--json-schema", json.dumps(schema or SCHEMA)],
-                           input=msg, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=420, cwd=S.TMP, env=S.claude_env(), **S.NOWIN)
+                           input=msg, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=limit, cwd=S.TMP, env=S.claude_env(), **S.NOWIN)
     except subprocess.TimeoutExpired:
         raise S.Oops("Claude took too long. Try again, or pick a shorter video.")
     o = {}
