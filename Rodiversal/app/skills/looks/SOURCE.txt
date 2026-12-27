@@ -1,0 +1,6 @@
+The guides here are parts of these free repositories, put together for each animation style. The text of each part is unchanged, but parts were left out. Every license is in this folder.
+- animation-principles: guides/01-by-domain/data-visualization/SKILL.md, guides/02-by-thinking-style/character-appeal/SKILL.md, guides/02-by-thinking-style/exaggerated-clarity/SKILL.md, guides/02-by-thinking-style/naturalistic-motion/SKILL.md, guides/02-by-thinking-style/physics-intuition/SKILL.md, guides/02-by-thinking-style/spatial-thinking/SKILL.md, guides/06-by-emotional-outcome/playfulness-fun/SKILL.md
+- gbro-collage-broll: SKILL.md
+- gsap-plugins: SKILL.md
+- motionmaxxing: references/layout.md, references/motion.md, references/type.md, references/world.md
+- vox-explainer: references/vox-collage-layout.md, references/vox-collage-motion.md, references/vox-text-overlays.md

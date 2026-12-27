@@ -24,8 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.29"
-RELEASE = "1.4"  # the same number as the release on the public page
+VERSION = "2026-12-28.30"
+RELEASE = "1.5"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -257,6 +257,60 @@ def ingest(src, name, job, tag="media", move=True, webp=False):
 MODELS, MLOCK = {}, threading.Lock()
 
 
+def ears(size, job):
+    """The speech model. Call it while holding MLOCK."""
+    if size not in MODELS:
+        job["note"] = "Getting ready to listen" if can_hear() and size == "small" else "Loading the speech model (the first time it has to download)"
+        try:
+            from faster_whisper import WhisperModel
+        except (ImportError, OSError):
+            traceback.print_exc()
+            raise Oops("The subtitle engine couldn't start. Install \"Microsoft Visual C++ Redistributable (x64)\" from aka.ms/vs/17/release/vc_redist.x64.exe, then open Rodiversal again.")
+        MODELS.clear()
+        MODELS[size] = WhisperModel(size, device="cpu", compute_type="int8", download_root=str(DATA / "speech models"))
+    return MODELS[size]
+
+
+def can_hear():
+    return any((DATA / "speech models/models--Systran--faster-whisper-small/snapshots").glob("*/model.bin"))
+
+
+def warm(job):
+    """Load the model while the person is still speaking."""
+    with MLOCK:
+        ears("small", job)
+    return {}
+
+
+def dictate(t, job):
+    """Spoken words into text. The recording is deleted right after."""
+    wav = t.with_suffix(".wav")
+    try:
+        if t.stat().st_size < 1000:
+            raise Oops("I didn't hear anything. Check your microphone and try again.")
+        job["note"] = "Writing down what you said"
+        try:
+            ff(["-i", t, "-t", 600, "-vn", "-ac", 1, "-ar", 16000, "-map_metadata", -1, "-fflags", "+bitexact", "-c:a", "pcm_s16le", wav])
+        except Oops:
+            raise Oops("That recording didn't work. Try again.")
+        audio = np.fromfile(wav, np.int16)[22:].astype(np.float32) / 32768
+        c = copystyle()
+        names = ", ".join(str(x.get("n", "")) for x in c.load(sys.modules[__name__], BRANDS))[:200]     # so the brand names are spelled right
+        with MLOCK:
+            segs, _ = ears("small", job).transcribe(audio, vad_filter=True, condition_on_previous_text=False, hotwords=names or None)
+            job["note"], out = "Writing down what you said", []
+            for s in segs:
+                out.append(s.text.strip())
+                job["progress"] = min(.99, s.end / max(len(audio) / 16000, .1))
+        text = re.sub(r"\s+", " ", " ".join(out)).strip()
+        if not text:
+            raise Oops("I didn't hear any words. Check your microphone and try again.")
+        return {"text": text}
+    finally:
+        t.unlink(missing_ok=True)
+        wav.unlink(missing_ok=True)
+
+
 def transcribe(aid, size, lang, job):
     a = get_asset(aid)
     if size not in ("base", "small", "medium", "large-v3-turbo"):
@@ -265,18 +319,10 @@ def transcribe(aid, size, lang, job):
     if not wav.exists():
         raise Oops("This clip has no sound to make subtitles from.")
     with MLOCK:
-        if size not in MODELS:
-            job["note"] = "Loading the speech model (the first time it has to download)"
-            try:
-                from faster_whisper import WhisperModel
-            except (ImportError, OSError):
-                traceback.print_exc()
-                raise Oops("The subtitle engine couldn't start. Install \"Microsoft Visual C++ Redistributable (x64)\" from aka.ms/vs/17/release/vc_redist.x64.exe, then open Rodiversal again.")
-            MODELS.clear()
-            MODELS[size] = WhisperModel(size, device="cpu", compute_type="int8", download_root=str(DATA / "speech models"))
+        model = ears(size, job)
         job["note"] = "Listening to the clip"
         audio = np.fromfile(wav, np.int16)[22:].astype(np.float32) / 32768
-        segs, info = MODELS[size].transcribe(audio, language=lang or None, word_timestamps=True, vad_filter=True,
+        segs, info = model.transcribe(audio, language=lang or None, word_timestamps=True, vad_filter=True,
                                              condition_on_previous_text=False)
         words = []
         for s in segs:
@@ -449,6 +495,11 @@ def gpt():
 
 def newer():
     import newer as m
+    return m
+
+
+def whole():
+    import whole as m
     return m
 
 
@@ -1204,6 +1255,13 @@ class H(BaseHTTPRequestHandler):
             return self.js({"account": maker().account(me), "chatgpt": gpt().state(me), "voice": maker().have_voice(me)})
         if p == "/api/settings/library":
             return self.js(library().state(sys.modules[__name__]))
+        if p == "/api/whole/account":
+            return self.js(whole().account(sys.modules[__name__]))
+        if p == "/api/whole/poster":
+            k = parse_qs(u.query).get("k", [""])[0]
+            return self.file(scene().LEMO / "styles", f"{k}/poster.jpg" if f"lemo:{k}" in scene().lemo() else "none")
+        if p == "/api/whole":
+            return self.js({**whole().state(sys.modules[__name__]), "ears": can_hear()})
         if p == "/api/scene":
             return self.js(scene().state())
         if p == "/api/connect":
@@ -1327,6 +1385,18 @@ class H(BaseHTTPRequestHandler):
             if q.get("shelf"):
                 return self.js(start(lambda j: library().add_file(sys.modules[__name__], t, q.get("name", "file"), "", j, q.get("brand", ""), bool(q.get("twice")))))
             return self.js(start(lambda j: library().twins.take(sys.modules[__name__], t, q.get("name", "clip"), j, q.get("tag", "media"), bool(q.get("twice")))))
+        if p == "/api/dictate/ready":
+            self.body()      # left unread, it would spoil the next request on this connection
+            return self.js(start(warm))
+        if p == "/api/dictate":
+            t = TMP / uuid.uuid4().hex
+            try:
+                with open(t, "wb") as f:
+                    self.to_file(f)
+            except BaseException:
+                t.unlink(missing_ok=True)
+                raise
+            return self.js(start(lambda j: dictate(t, j)))
         if p == "/api/update":
             if EXPORTS or any(j["state"] == "running" for j in list(JOBS.values())):
                 raise Oops("Rodiversal is still working on something. Let it finish first.")
@@ -1376,6 +1446,9 @@ class H(BaseHTTPRequestHandler):
         me = sys.modules[__name__]
         if p == "/api/edit":
             return self.js(start(lambda j: scene().edit(me, b, j)))
+        if p == "/api/whole":
+            whole().free(me)
+            return self.js(start(lambda j: whole().run(me, b, j)))
         if p == "/api/scene":
             return self.js(start(lambda j: scene().design(me, b, j)))
         if p == "/api/newer/get":
@@ -1632,6 +1705,7 @@ def make_server(url):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128     # a page full of pictures asks for many at once, and none may be turned away
     allow_reuse_address = os.name != "nt"
 
 

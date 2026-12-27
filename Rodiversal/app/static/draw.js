@@ -89,7 +89,7 @@ export function rich(ctx, text, st, o) {
     if (o.rise) ctx.translate(0, (1 - clamp(v)) * size * .5);
     if (bg) { ctx.fillStyle = bg; rr(ctx, -w.w / 2 - size * .13, -size * .58, w.w + size * .26, size * 1.16, size * .1); ctx.fill(); }
     ctx.font = font(st, size, hs); const x = -w.w / 2, y = cap * (hs?.k || 1);
-    const fillc = bg && hs?.bg && !act ? hs.c : (act && st.act.bg ? st.act.c : (act && o.hi ? o.hi : col));
+    const on = /^#[0-9a-f]{6}$/i.test(o.hi || '') ? ink(o.hi) : null, fillc = bg && hs?.bg && !act ? on || hs.c : (act && st.act.bg ? on || st.act.c : (act && o.hi ? o.hi : col));
     for (const [dx, dy, c] of [...(st.off || [])].reverse()) { ctx.fillStyle = c; ctx.fillText(w.t, x + dx * z, y + dy * z); }
     if (st.sh && !bg) { ctx.shadowColor = st.sh.c; ctx.shadowBlur = st.sh.b * z * (o.px || 1); ctx.shadowOffsetY = st.sh.y * z * (o.px || 1); }
     if (st.st && !bg) { ctx.strokeStyle = st.st[1]; ctx.lineWidth = st.st[0] * z * 2; ctx.strokeText(w.t, x, y); }
@@ -106,7 +106,12 @@ export function rich(ctx, text, st, o) {
 const T = (f, w, s, c, x = {}) => ({ f, w, s, c, lh: 1.15, ...x });
 const M9 = 'Montserrat';
 const L = s => String(s || '').split('\n');
-const ink = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) > 150 ? '#141414' : '#fff'; };
+const ink = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) > 150 ? '#141414' : '#ffffff'; };
+const CLEAR = new WeakMap();
+/** Whether a picture has see-through parts, such as a logo. Those get no black card behind them. */
+const clear = m => { if (!(m instanceof HTMLImageElement || m instanceof ImageBitmap)) return m instanceof HTMLCanvasElement || m instanceof OffscreenCanvas; if (!CLEAR.has(m)) { let k = false; try { const c = new OffscreenCanvas(24, 24).getContext('2d'); c.drawImage(m, 0, 0, 24, 24); const d = c.getImageData(0, 0, 24, 24).data; for (let i = 3; i < d.length && !k; i += 4) k = d[i] < 200; } catch {} CLEAR.set(m, k); } return CLEAR.get(m); };
+/** A dark color for words is lifted, so it can be read on a video. */
+const lift = c => { const n = parseInt(c.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255]; return v[0] * .3 + v[1] * .59 + v[2] * .11 < 95 ? '#' + v.map(x => Math.round(x + (255 - x) * .55).toString(16).padStart(2, '0')).join('') : c; };
 export const GFX = {
   big: { n: 'Big text', d: 4, text: 'TODAY ONLY\n$150\nUNTIL FRIDAY', draw(c, g, t) {
     let [a, b, z] = L(g.text); if (!b) { b = a; a = ''; } const v = back(t / .3), S = (s, k) => T(M9, 900, s, k, { up: 1, st: [Math.round(s * .09), '#000'], ls: -1.2, lh: 1.05 }); c.scale(v, v);
@@ -389,7 +394,7 @@ export function render(ctx, W, H, p, t, src, o = {}) {
       if (laid(i)) { ctx.globalAlpha = op * Math.min(1, clamp(lt / .15 + .2), out); place(ctx, f, { x: 0, y: 0, w: W, h: H }, {}, 1, 'cover'); ctx.restore(); return; }
       if (i.full) { ctx.globalAlpha = op * (i.anim === 'none' ? 1 : Math.min(v, out)); place(ctx, f, { x: 0, y: 0, w: W, h: H }, {}, 1 + .06 * lt / i.d, p.fit); ctx.restore(); return; }
       const w = i.k * W, h = w * f.h / f.w, x = i.x * W, y = i.y * H; if (i.style) { ctx.globalAlpha = op; ctx.translate(x, y); dress(ctx, i, f, w, h, lt, u, px); ctx.restore(); boxes.push({ id: i.id, x: x - w / 2, y: y - h / 2, w, h }); return; } ctx.globalAlpha = op * Math.min(v, out); ctx.translate(x, y + (1 - v) * 60 * u); ctx.scale(.9 + .1 * v, .9 + .1 * v);
-      ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = i.round ? 30 * u * px : 0; ctx.fillStyle = '#000'; if (i.round) { rr(ctx, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 28 * u); ctx.fill(); } ctx.shadowColor = 'transparent'; rr(ctx, -w / 2, -h / 2, w, h, i.round ? 28 * u : 0); ctx.clip(); ctx.drawImage(f.img, -w / 2, -h / 2, w, h); ctx.restore();
+      const see = clear(f.img); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = i.round && !see ? 30 * u * px : 0; ctx.fillStyle = '#000'; if (i.round && !see) { rr(ctx, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 28 * u); ctx.fill(); } ctx.shadowColor = 'transparent'; rr(ctx, -w / 2, -h / 2, w, h, i.round ? 28 * u : 0); ctx.clip(); ctx.drawImage(f.img, -w / 2, -h / 2, w, h); ctx.restore();
       boxes.push({ id: i.id, x: x - w / 2, y: y - h / 2, w, h }); return;
     }
     if (i.kind === 'band') {
@@ -415,7 +420,7 @@ export function render(ctx, W, H, p, t, src, o = {}) {
   const s = p.subs, cap = s.on && caption(p, t, o.rev), build = s.mode === 'build';
   if (cap && !solo && !live.some(i => i.kind === 'end')) { let st = s.cs || SUBS[s.style] || SUBS.plain, act = 0; if (cap.ws.some(w => w.k)) st = { ...st, hi: { c: st.box && /^#f/i.test(st.box[0]) ? '#c2280f' : (!st.act?.bg && st.act?.c) || '#ffd23f' } }; cap.ws.forEach((w, i) => { if (t >= w.a) act = i; });
     const cy = s.y * H, cx = (s.x ?? .5) * W, v = st.pop ? .82 + .18 * back((t - cap.a) / .14) : 1, en = st.in ? clamp((t - cap.a) / .15) : 1; ctx.save(); ctx.translate(cx, cy); ctx.scale(v, v); ctx.translate(-cx, -cy);
-    boxes.push({ id: 'subs', ...rich(ctx, cap.ws.map(w => { const q = w.t.replace(/\*/g, ''); return w.k && q ? `*${q}*` : q; }).join(' '), st, { cx, cy: cy + (st.in === 'rise' ? (1 - easeOut(en)) * 46 * u : 0), a: st.in ? en : 1, maxW: W * (W > H ? .7 : .84), k: u * (s.k || 1), px, active: cap.ws.length > 1 || st.act ? act : null, hi: s.color || null, ...(build ? { show: i => t >= cap.ws[i]?.a ? clamp((t - cap.ws[i].a) / .12 + .35) : 0, rise: 1 } : {}) }) }); ctx.restore(); }
+    boxes.push({ id: 'subs', ...rich(ctx, cap.ws.map(w => { const q = w.t.replace(/\*/g, ''); return w.k && q ? `*${q}*` : q; }).join(' '), st, { cx, cy: cy + (st.in === 'rise' ? (1 - easeOut(en)) * 46 * u : 0), a: st.in ? en : 1, maxW: W * (W > H ? .7 : .84), k: u * (s.k || 1), px, active: cap.ws.length > 1 || st.act ? act : null, hi: s.color ? (st.act?.bg || st.box && /^#f/i.test(st.box[0]) ? s.color : lift(s.color)) : null, ...(build ? { show: i => t >= cap.ws[i]?.a ? clamp((t - cap.ws[i].a) / .12 + .35) : 0, rise: 1 } : {}) }) }); ctx.restore(); }
   live.filter(i => i.kind === 'end').forEach(one);
   if (L.prog && D) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, H - 12 * u, W, 12 * u); ctx.fillStyle = L.progc || '#ffd23f'; ctx.fillRect(0, H - 12 * u, W * t / D, 12 * u); }
   ctx.restore(); return boxes;

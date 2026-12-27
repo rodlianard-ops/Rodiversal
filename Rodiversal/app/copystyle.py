@@ -367,13 +367,20 @@ def ask(S, exe, content, system=None, schema=None, sorry="Claude couldn't study 
     if S.gpt().chosen(S):
         return S.gpt().ask(S, content, system or EYE, schema or SCHEMA, sorry, limit)
     # no tools, no plugins, no saved session: Claude can only look and answer
+    sy, f = system or EYE, None
+    if len(sy) > 12000:      # Windows allows only so much on one line, so long guides go in a file
+        f = S.TMP / f"{uuid.uuid4().hex}.guide.txt"
+        f.write_text(sy, "utf8", newline="\n")
     msg = json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n"
     try:
         r = subprocess.run([exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-                            "--disable-slash-commands", "--no-session-persistence", "--system-prompt", system or EYE, "--json-schema", json.dumps(schema or SCHEMA)],
+                            "--disable-slash-commands", "--no-session-persistence", *(["--system-prompt-file", str(f)] if f else ["--system-prompt", sy]), "--json-schema", json.dumps(schema or SCHEMA)],
                            input=msg, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=limit, cwd=S.TMP, env=S.claude_env(), **S.NOWIN)
     except subprocess.TimeoutExpired:
         raise S.Oops("Claude took too long. Try again, or pick a shorter video.")
+    finally:
+        if f:
+            f.unlink(missing_ok=True)
     o = {}
     for line in r.stdout.splitlines():
         try:

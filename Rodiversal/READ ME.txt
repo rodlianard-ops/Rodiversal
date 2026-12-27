@@ -17,6 +17,16 @@ Open Posts on the home page and click New project once for each company: name it
 folder with the files, and tick what you want to copy. After that, open its tab and click Copy.
 Your files are only read, never changed.
 
+ONE HIT CREATOR: A WHOLE VIDEO FROM ONE IDEA
+At the top of the home page, type what you are thinking, or press Speak and say it. Then click Make my
+video. Your voice is written down on this computer, and the recording is deleted right after. The script, the voice, the
+animated scenes, the cuts, the sounds and the subtitles are all made for you. Click Add files to use your own
+clips, photos or logo, such as a video of you talking. With no files, everything is made from nothing. Pick one
+animation style, such as flat 2D, clean 3D or almost realistic, and every scene keeps it. Switch off what you
+do not want, such as sounds, moving cuts or charts.
+It takes about 10 to 40 minutes and uses your Claude or ChatGPT plan. Leave Rodiversal on; you can close the
+page. The result is a normal project, so you can still change everything.
+
 TOPIC TO VIDEO
 On the home page, click Make one from a topic. Explain the topic, and Claude writes a script you can
 change. A free computer voice reads it (English), or you record it yourself. The pictures, graphics

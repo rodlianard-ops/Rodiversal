@@ -1,0 +1,1 @@
+These looks are the unchanged FRAME.md files of the frame presets in the HyperFrames skill, Apache License 2.0.
