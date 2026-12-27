@@ -40,7 +40,7 @@ You need Windows 10 or 11 and an internet connection. The AI tools also need you
 
 ## Updates
 
-From version 1.3 on, the home page tells you when there is a new version. Click **Update now**. Rodiversal downloads it from this page, checks that it arrived complete, and opens again by itself. Your projects, notes and finished files stay as they are.
+Your version number is at the lower right of the home page. From version 1.3 on, the home page tells you when there is a new version. Click **Update now**. Rodiversal downloads it from this page, checks that it arrived complete, and opens again by itself. Your projects, notes and finished files stay as they are.
 
 **Have version 1.2 or older?** Update by hand once: [download the new Rodiversal.zip](../../releases/latest/download/Rodiversal.zip), click **Update** on the Rodiversal home page and pick the zip. You don't have to extract it.
 

@@ -24,8 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.28"
-RELEASE = "1.3"  # the same number as the release on the public page
+VERSION = "2026-12-28.29"
+RELEASE = "1.4"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -1263,7 +1263,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/newer":
             return self.js(newer().state(sys.modules[__name__], "now=1" in self.path))
         if p == "/api/ping":
-            return self.js({"app": "rodiversal", "version": VERSION, "root": str(ROOT)})
+            return self.js({"app": "rodiversal", "version": VERSION, "release": RELEASE, "root": str(ROOT)})
         if p == "/api/shelf/queue":
             return self.js(library().queue_state(sys.modules[__name__]))
         if p == "/api/assets":
