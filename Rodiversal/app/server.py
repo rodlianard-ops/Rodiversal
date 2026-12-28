@@ -24,8 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.30"
-RELEASE = "1.5"  # the same number as the release on the public page
+VERSION = "2026-12-28.31"
+RELEASE = "1.6"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -495,6 +495,16 @@ def gpt():
 
 def newer():
     import newer as m
+    return m
+
+
+def picture():
+    import picture as m
+    return m
+
+
+def myvoice():
+    import myvoice as m
     return m
 
 
@@ -1248,11 +1258,16 @@ class H(BaseHTTPRequestHandler):
             return
         if p == "/assets/":
             return self.file(STATIC, "assets.html")
+        if p == "/create/":
+            return self.file(STATIC, "create.html")
+        if p == "/api/picture/file":
+            r = picture().one(sys.modules[__name__], parse_qs(u.query).get("id", [""])[0])
+            return self.file(DATA / "pictures", r["id"] + ".png", True)
         if p == "/settings/":
             return self.file(STATIC, "settings.html")
         if p == "/api/settings":
             me = sys.modules[__name__]
-            return self.js({"account": maker().account(me), "chatgpt": gpt().state(me), "voice": maker().have_voice(me)})
+            return self.js({"account": maker().account(me), "chatgpt": gpt().state(me), "voice": maker().have_voice(me), "myvoice": myvoice().state(me)})
         if p == "/api/settings/library":
             return self.js(library().state(sys.modules[__name__]))
         if p == "/api/whole/account":
@@ -1261,7 +1276,9 @@ class H(BaseHTTPRequestHandler):
             k = parse_qs(u.query).get("k", [""])[0]
             return self.file(scene().LEMO / "styles", f"{k}/poster.jpg" if f"lemo:{k}" in scene().lemo() else "none")
         if p == "/api/whole":
-            return self.js({**whole().state(sys.modules[__name__]), "ears": can_hear()})
+            return self.js({**whole().state(sys.modules[__name__]), "ears": can_hear(), "voice": myvoice().state(sys.modules[__name__])})
+        if p == "/api/voices":
+            return self.js(myvoice().state(sys.modules[__name__]))
         if p == "/api/scene":
             return self.js(scene().state())
         if p == "/api/connect":
@@ -1397,6 +1414,17 @@ class H(BaseHTTPRequestHandler):
                 t.unlink(missing_ok=True)
                 raise
             return self.js(start(lambda j: dictate(t, j)))
+        if p == "/api/voices/add":
+            if q.get("ok") != "1":
+                raise Oops("Only add your own voice, or one of a person who said yes.")
+            t = TMP / uuid.uuid4().hex
+            try:
+                with open(t, "wb") as f:
+                    self.to_file(f)
+            except BaseException:
+                t.unlink(missing_ok=True)
+                raise
+            return self.js(start(lambda j: myvoice().add(sys.modules[__name__], t, q.get("name", ""), j)))
         if p == "/api/update":
             if EXPORTS or any(j["state"] == "running" for j in list(JOBS.values())):
                 raise Oops("Rodiversal is still working on something. Let it finish first.")
@@ -1446,6 +1474,8 @@ class H(BaseHTTPRequestHandler):
         me = sys.modules[__name__]
         if p == "/api/edit":
             return self.js(start(lambda j: scene().edit(me, b, j)))
+        if p == "/api/picture":
+            return self.js(picture().do(me, b))
         if p == "/api/whole":
             whole().free(me)
             return self.js(start(lambda j: whole().run(me, b, j)))
@@ -1557,6 +1587,15 @@ class H(BaseHTTPRequestHandler):
             return self.js(start(lambda j: maker().get_voice(sys.modules[__name__], j, 1)))
         if p == "/api/voice/remove":
             return self.js(maker().drop_voice(sys.modules[__name__]))
+        if p == "/api/voices":
+            do = b.get("do")
+            if do == "get":
+                return self.js(start(lambda j: myvoice().get(sys.modules[__name__], j)))
+            if do == "remove":
+                return self.js(myvoice().remove(sys.modules[__name__], b.get("id")))
+            if do == "drop":
+                return self.js(myvoice().drop(sys.modules[__name__]))
+            raise Oops("Rodiversal doesn't know that job.")
         if p == "/api/speak":
             return self.js(start(lambda j: maker().speak(sys.modules[__name__], b, j)))
         if p == "/api/study":

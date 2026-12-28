@@ -155,6 +155,8 @@ def drop_voice(S):
 
 def speak(S, b, job):
     """Lines of text in, one sound file per line out, with the time of every word. Lines that were read before are reused."""
+    if S.myvoice().is_mine(b.get("voice")):
+        return S.myvoice().speak(S, b, job)
     voice = b.get("voice") if b.get("voice") in VOICES else "af_heart"
     speed = max(.7, min(1.4, float(b.get("speed") or 1)))
     lines = [re.sub(r"\s+", " ", str(t).replace("*", "")).strip()[:1500] for t in (b.get("lines") or [])[:80]]

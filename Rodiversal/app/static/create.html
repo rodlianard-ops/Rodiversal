@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One Hit Creator - Rodiversal</title><link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="/fonts.css"><style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;font:500 16px/1.5 Inter,Arial,sans-serif}button,input,select{font:inherit;color:inherit}button{border:1px solid transparent;min-height:42px;padding:0 16px;cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{display:flex;gap:12px;align-items:center;padding:14px max(4vw,18px)}header b{font-size:22px}header i{flex:1}label{font-weight:700;font-size:15px}h2{margin:0}small{display:block;font-size:14px;font-weight:500}.r{display:flex;gap:10px;flex-wrap:wrap}.dk{min-height:50px;font-weight:700}
+.bar{padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.bar span{flex:1 1 260px}dialog{padding:24px;width:min(430px,calc(100vw - 30px))}#d{position:fixed;inset:0;font:900 40px Montserrat,Arial;display:none;place-items:center;z-index:8;text-align:center;pointer-events:none}.drag #d{display:grid}
+#all{max-width:1300px;margin:6px auto 40px;width:calc(100% - max(6vw,32px))}
+</style><link rel="stylesheet" href="/theme.css"></head><body><header><img src="/logo.svg" width="44" alt="ROD"><b>Rodiversal</b><i></i><button id="back">Back</button></header>
+<main><section id="all" aria-label="One Hit Creator"></section></main><div id="d">Drop it here</div>
+<script type="module">
+document.querySelector('#back').onclick = () => { location.href = '/'; };
+let n = 0; const off = () => { n = 0; document.body.classList.remove('drag'); };
+addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files')) { n++; document.body.classList.add('drag'); } }); addEventListener('dragleave', () => { if (--n <= 0) off(); }); addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); off(); window.wholeDrop?.(e); });
+</script><script type="module" src="/whole.js"></script></body></html>

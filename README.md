@@ -12,13 +12,13 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 
 ## What it is for
 
-Make whole videos from one idea, edit videos and photos, design posts and flyers, and keep the files of every brand in one place. The [full list of features](#features) is further down.
+Make whole videos and pictures from one idea, edit videos and photos, design posts and flyers, and keep the files of every brand in one place. The [full list of features](#features) is further down.
 
 Your projects stay on your computer. Some tools use the internet: Claude or ChatGPT for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
 ## Make a whole video from one idea
 
-**One Hit Creator** is at the top of the home page.
+On the home page, open **One Hit Creator**.
 
 1. Type what you are thinking, or press **Speak** and say it. The first time, this gets a free listening tool of about 480 MB.
 2. Want your own clips, photos or logo in it, such as a video of you talking? Click **Add files**. With no files, everything is made from nothing.
@@ -28,7 +28,26 @@ Your projects stay on your computer. Some tools use the internet: Claude or Chat
 
 The result is a normal project, so you can still change everything. It uses your own Claude or ChatGPT plan. The first time, click **Get the scene maker**, which downloads about 400 MB.
 
-**More styles:** 24 styles come with Rodiversal. Two free helpers from other people add more: [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (99 styles) and [OneTake](https://github.com/feitangyuan/onetake) (for non-business videos only). They are not included, and Rodiversal works without them. To add them, tell your own Claude Code or Codex: "Set up Rodiversal and its two helpers from https://github.com/rodlianard-ops/Rodiversal". It finds the steps in this repository.
+### Pictures too
+
+1. In **One Hit Creator**, click **Picture**.
+2. Pick what it is for: a post, a story, a profile picture, a Facebook cover, a YouTube thumbnail or banner, a flyer, or your own size.
+3. Say what you need, pick an art style, and choose how many ideas you want to see. It takes about 5 to 20 minutes.
+4. Click **Save to Downloads**, or **Open in the photo editor**. Want something different? Say it in the box, such as "make the roof red".
+
+Your own photos stay as they are. Everything else is drawn.
+
+**More styles:** 24 animation styles and 28 art styles come with Rodiversal. Two free helpers from other people add more: [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (99 styles) and [OneTake](https://github.com/feitangyuan/onetake) (for non-business videos only). They are not included, and Rodiversal works without them. To add them, tell your own Claude Code or Codex: "Set up Rodiversal and its two helpers from https://github.com/rodlianard-ops/Rodiversal". It finds the steps in this repository.
+
+### In Tagalog, or in your own voice
+
+1. Under **Language**, pick Tagalog or Taglish. Under **Voice**, pick the Filipina woman or the Filipino man.
+2. The first time, press **Get this voice**. It is free and downloads about 3.6 GB once.
+3. For your own voice, press **Use my own voice**, read the short text out loud for 15 seconds, and save it. After that, it is in the list of voices.
+
+The voice is made on your own computer, so your recording never leaves it. A minute of speech takes about five minutes to make. Only use the voice of someone who said yes.
+
+Not sure what a switch or a style does? Rest your mouse on the **i**, or on the style, to see what it is good for.
 
 ## Set it up on your computer
 
@@ -130,12 +149,19 @@ Quick fixes to try first:
 
 ## Features
 
-### One Hit Creator (new in 1.5)
+### One Hit Creator
 
-Type or speak one idea and get a whole video back. Claude or ChatGPT writes the script, a computer voice reads it, and every scene is animated for it, with cuts, sound effects and subtitles.
+- **Its own page (new in 1.6):** one card on the home page opens it, like Posts and Assets.
+- **Pictures too (new in 1.6):** say what you need and get finished pictures: a profile picture, a Facebook cover, a post with its text, a story, a YouTube thumbnail, a flyer, or your own size. Get up to four ideas to choose from, and say what should be different.
+- **Art styles for pictures (new in 1.6):** real photo, flat 2D, clean 3D, watercolor, comic book, vintage poster, line drawing, pixel art, clay and more: 28 come with it, and the free Lemo-Opuscar helper adds 89.
+
+Type or speak one idea and get a whole video back. Claude or ChatGPT writes the script, a computer voice or your own voice reads it, and every scene is animated for it, with cuts, sound effects and subtitles.
 
 - **Start from nothing**, or add your own files: a video of you talking, photos, clips or your logo.
 - **Speak instead of typing:** press Speak, say your idea, and your words are written down on your own computer. The recording is deleted right after.
+- **Tagalog, Taglish and English (new in 1.6):** the script, the voice and the words on screen are in the language you pick.
+- **Your own voice (new in 1.6):** record yourself for 15 seconds, and it reads every script in your voice. The recording stays on your computer. Only use the voice of someone who said yes.
+- **Not sure what something does?** Rest your mouse on the i next to a switch, or on an animation style, to see it big with what it is good for.
 - **One animation style for the whole video.** 24 styles come with it: flat 2D, clean 3D, almost realistic, paper collage, big moving type, news desk, living chart, night neon, launch film, clay, hand drawn, and 13 designed looks from HyperFrames. With the free Lemo-Opuscar helper there are 99 more.
 - **Every style uses its own tools.** For example, flat 2D uses drawing and shape-changing tools, and 3D uses Three.js.
 - **Switches for everything:** words, subtitles, cuts, camera moves, pauses, sounds, progress bar, closing line, checklists, big numbers, charts, icons, chats, arrows, comparisons, and the two extra helpers.
@@ -145,7 +171,7 @@ Type or speak one idea and get a whole video back. Claude or ChatGPT writes the 
 
 ### Let AI do the work
 
-- **Topic to video:** get a script you can change first, read by a free English voice or by you.
+- **Topic to video:** get a script you can change first, read by a free English or Tagalog voice, by your own copied voice, or recorded by you.
 - **Edit my video for me:** add a clip of you talking. Pauses and mistakes are cut, and subtitles, a title and graphics are added.
 - **Comments:** stop where you want a change, type it, and it gets done. One Undo takes it back.
 - **Design a scene:** describe it and get a finished animated clip in 3D, cut paper, big type, a living chart and more.
@@ -209,6 +235,6 @@ Type or speak one idea and get a whole video back. Claude or ChatGPT writes the 
 
 ## Other people's work
 
-Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Codex, HyperFrames, GSAP, Three.js, Obsidian, MediaPipe, Mediabunny, Kokoro and eSpeak NG. **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). The guides behind the animation styles are parts of Motion Maxxing, Vox Explainer and HyperFrames (Apache 2.0), and of Animation Principles, Motion Design, the GSAP skills and gbro Collage B-roll (MIT). Rodiversal is not made by any of them. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
+Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Codex, HyperFrames, GSAP, Three.js, Obsidian, MediaPipe, Mediabunny, Kokoro, eSpeak NG, VoxCPM2 (Apache 2.0) and llama.cpp (MIT). **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). The guides behind the animation styles are parts of Motion Maxxing, Vox Explainer and HyperFrames (Apache 2.0), and of Animation Principles, Motion Design, the GSAP skills and gbro Collage B-roll (MIT). Rodiversal is not made by any of them. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
 
 Only download or use videos, pictures and music you have the right to use.
