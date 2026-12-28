@@ -85,6 +85,7 @@ def edit(S, b, job):
 # ---------- the scene maker ----------
 STYLES = {
     "auto": ("Let Claude choose", "Pick the look that fits the words best. Decide one clear visual idea first: an object, a place or a material that shows the point, not slides with text."),
+    "story": ("Cartoon story", "A story about people, told like a short cartoon film. Outlined cartoon people with big round heads and strong faces stand in small, bright 3D places with real light and shadow: a village store, a kitchen, a street in the rain, a harbor at sunset. A new shot every 1.5 to 2.5 seconds: the whole place, a face, a thing on the table, a face again. The mouths move with the words. The same people come back in every scene, in the same clothes. Few or no words on screen."),
     "flat": ("Flat 2D", "Clean flat 2D animation, drawn with SVG. Simple bold shapes with a thick, even white outline like a sticker, two or three flat tones for each object, no textures, no 3D and no realistic shading. The ground is one strong color with a soft gradient and big slow shapes in it, such as sun rays, circles or waves. Objects pop in, squash, bounce, turn and change into each other. Words are heavy rounded capitals with a dark outline, the key word much bigger and in the accent color. Every object is seen straight from the front or the side."),
     "real": ("Almost realistic", "Cinematic, almost realistic 3D with Three.js, like a frame from a film. Real proportions, and materials you can feel: paper fibers, scratches, wet spots, dust and fabric, made with textures and bump maps drawn on a canvas. One clear time of day and weather, a real place around the object with depth, haze and reflections, one strong key light, a cool or warm rim light and real shadows. Things have weight: they sag, tear, drip and splash. The camera moves slowly, like a film camera. No outlines, no toy look, no plain studio."),
     "three": ("Clean 3D", "Clean, friendly 3D with Three.js, like a well-made product animation. A bright, simple studio with a light floor and soft shadows, solid objects with rounded edges in clear plain colors, smooth materials, no dirt and no realistic weather. One main light and a slow confident camera. The object shows the point, for example a cut-away, a build-up or a part that fails. Words sit on top in HTML, few and big."),
@@ -103,6 +104,7 @@ STYLES = {
 G2D, SIMPLE3D = ("DrawSVGPlugin", "MorphSVGPlugin", "MotionPathPlugin", "SplitText", "CustomEase", "CustomBounce", "CustomWiggle", "Physics2DPlugin"), ("environments/RoomEnvironment.js", "geometries/RoundedBoxGeometry.js", "utils/BufferGeometryUtils.js")
 FILM3D = SIMPLE3D + tuple(f"postprocessing/{x}.js" for x in ("Pass", "MaskPass", "ShaderPass", "RenderPass", "EffectComposer", "UnrealBloomPass", "BokehPass", "OutputPass")) + tuple(f"shaders/{x}.js" for x in ("CopyShader", "LuminosityHighPassShader", "BokehShader", "OutputShader")) + ("objects/Reflector.js", "math/ImprovedNoise.js")
 KITS = {
+    "story": {"use": "cast", "lemo": "midcentury-toon", "one": "2d", "made": "Rodiversal's own cartoon cast and places, HyperFrames and Three.js"},
     "flat": {"gsap": G2D, "use": "svg", "lemo": "pictogram-motion", "one": "2d", "made": "HyperFrames, GSAP with its drawing and shape-changing tools, Animation Principles, Motion Design and Motion Maxxing"},
     "three": {"three": SIMPLE3D, "use": "three", "lemo": "brick-toy", "one": "3d", "made": "HyperFrames, Three.js, Animation Principles for 3D, Motion Design and Motion Maxxing"},
     "real": {"three": FILM3D, "use": "three", "lemo": "glass-product", "one": "3d", "made": "HyperFrames, Three.js with film light, glow, lens blur and reflections, Animation Principles and Motion Maxxing"},
@@ -144,6 +146,8 @@ def kit_files(style, mod, a):
     for n in k.get("three", ()):
         (a / "addons" / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(mod / "three/examples/jsm" / n, a / "addons" / n)
+    if k.get("use") == "cast":
+        shutil.copyfile(HERE / "cast.js", a / "cast.js")
     if k.get("use") == "svg":
         for f in ("three.module.js", "three.core.js"):
             (a / f).unlink(missing_ok=True)
@@ -158,6 +162,8 @@ def kit_guide(style, helpers):
         out.append("GSAP plugins: " + ", ".join(f"assets/{n}.min.js" for n in k["gsap"]) + f". Load the ones you use with a script tag after gsap.min.js, CustomEase before CustomBounce and CustomWiggle, then gsap.registerPlugin({', '.join(k['gsap'])}) with those you loaded.")
     if k.get("three"):
         out.append('Three.js add-ons, with this import map: {"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/addons/"}}. Available: ' + ", ".join(f"three/addons/{n}" for n in k["three"]) + ".")
+    if k.get("use") == "cast":
+        out.append("assets/cast.js draws the people and the places. It is an ES module that uses Three.js.")
     if k.get("use") == "three":
         out.append("Light the scene with RoomEnvironment through PMREMGenerator at a low strength, plus one key light with a shadow map of 2048 or more and a rim light. RoundedBoxGeometry gives boxes soft edges. Use ACESFilmicToneMapping" + (", or NeutralToneMapping when a color must stay exact." if style == "three" else ", UnrealBloomPass only for real light sources, BokehPass for depth, Reflector or a mirrored copy for wet floors, and OutputPass last."))
     if k.get("use") == "svg":
@@ -180,6 +186,8 @@ def off_style(style, html):
     """The picked style is a promise: 2D stays 2D, and 3D is really 3D."""
     use = (kit(style) or {}).get("use")
     is3d = "WebGLRenderer" in html
+    if use == "cast" and "assets/cast.js" not in html:
+        return ["error: this look needs the cast. Import stage from ./assets/cast.js and draw every person and place with it."]
     if use == "svg" and is3d:
         return ["error: this look is flat 2D, but the page draws in 3D. Build everything from flat SVG shapes."]
     if use == "three" and not is3d:

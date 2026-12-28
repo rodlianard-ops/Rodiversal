@@ -22,7 +22,7 @@ On the home page, open **One Hit Creator**.
 
 1. Type what you are thinking, or press **Speak** and say it. The first time, this gets a free listening tool of about 480 MB.
 2. Want your own clips, photos or logo in it, such as a video of you talking? Click **Add files**. With no files, everything is made from nothing.
-3. Click an animation style: flat 2D, clean 3D, almost realistic, or one of the others under **See all styles**. Every scene keeps that style.
+3. Click an animation style: cartoon story, flat 2D, clean 3D, almost realistic, or one of the others under **See all styles**. Every scene keeps that style.
 4. Switch off what you don't want, such as sound effects, charts or moving cuts.
 5. Click **Make my video**. It takes about 10 to 60 minutes, depending on the length. You can close the page, but leave Rodiversal and the computer on.
 
@@ -37,7 +37,7 @@ The result is a normal project, so you can still change everything. It uses your
 
 Your own photos stay as they are. Everything else is drawn.
 
-**More styles:** 24 animation styles and 28 art styles come with Rodiversal. Two free helpers from other people add more: [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (99 styles) and [OneTake](https://github.com/feitangyuan/onetake) (for non-business videos only). They are not included, and Rodiversal works without them. To add them, tell your own Claude Code or Codex: "Set up Rodiversal and its two helpers from https://github.com/rodlianard-ops/Rodiversal". It finds the steps in this repository.
+**More styles:** 25 animation styles and 28 art styles come with Rodiversal. Two free helpers from other people add more: [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (99 styles) and [OneTake](https://github.com/feitangyuan/onetake) (for non-business videos only). They are not included, and Rodiversal works without them. To add them, tell your own Claude Code or Codex: "Set up Rodiversal and its two helpers from https://github.com/rodlianard-ops/Rodiversal". It finds the steps in this repository.
 
 ### In Tagalog, or in your own voice
 
@@ -161,8 +161,9 @@ Type or speak one idea and get a whole video back. Claude or ChatGPT writes the 
 - **Speak instead of typing:** press Speak, say your idea, and your words are written down on your own computer. The recording is deleted right after.
 - **Tagalog, Taglish and English (new in 1.6):** the script, the voice and the words on screen are in the language you pick.
 - **Your own voice (new in 1.6):** record yourself for 15 seconds, and it reads every script in your voice. The recording stays on your computer. Only use the voice of someone who said yes.
+- **Open file location (new in 1.7):** after every download, one button opens the folder with your file already picked.
 - **Not sure what something does?** Rest your mouse on the i next to a switch, or on an animation style, to see it big with what it is good for.
-- **One animation style for the whole video.** 24 styles come with it: flat 2D, clean 3D, almost realistic, paper collage, big moving type, news desk, living chart, night neon, launch film, clay, hand drawn, and 13 designed looks from HyperFrames. With the free Lemo-Opuscar helper there are 99 more.
+- **One animation style for the whole video.** 25 styles come with it: cartoon story (new in 1.7), flat 2D, clean 3D, almost realistic, paper collage, big moving type, news desk, living chart, night neon, launch film, clay, hand drawn, and 13 designed looks from HyperFrames. With the free Lemo-Opuscar helper there are 99 more.
 - **Every style uses its own tools.** For example, flat 2D uses drawing and shape-changing tools, and 3D uses Three.js.
 - **Switches for everything:** words, subtitles, cuts, camera moves, pauses, sounds, progress bar, closing line, checklists, big numbers, charts, icons, chats, arrows, comparisons, and the two extra helpers.
 - Pick the length, the shape, the voice, a brand and music, or leave it all as it is.

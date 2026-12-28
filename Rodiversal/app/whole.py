@@ -54,6 +54,16 @@ THE SCENES. picture says what is seen:
 - plan: two short plain sentences to the person on what you are making. No jargon.
 """
 
+STORY = """
+THE LOOK "story", when the person picked it, or when their idea is a story about people:
+- Tell a small story, not an explanation: somebody with a name wants something, something goes wrong, it turns, and it ends with a surprise, a lesson or an open question. The voice may tell it in the first person. When the request is about a product or a service, tell what happens to one person who has that problem.
+- Invented people get everyday first names. Never tell invented things about a real person.
+- Put short spoken lines of the people in quotation marks inside say. One voice reads everything.
+- world starts with CAST: and one line for each person, two to five people, in exactly this form, because every scene copies it: {"name": "Tonyo", "skin": "brown", "hair": "spiky", "hairColor": "#2a1d1c", "wear": "tee", "top": "#f2b632", "bottom": "#34568b", "second": "#fbf5e6", "extras": []} with skin light, fair, tan, brown or deep, hair short, spiky, neat, buzz, bald, bob, long, longbangs, bun, tail or curly, wear tee, polo, shirt, hoodie, jacket, barong, tank, dress or duster, extras from glasses, mustache, beard, old, earrings, necklace, cap, straw, helmet, apron, tie, id. A child has "size": 0.7 and "head": 1.12, women may have "lashes": true. Give everybody a clearly different color, hair and shape. Then PLACES: each place in one or two sentences with its colors, its things and the time of day. The whole world may be 260 words here.
+- film: 2 to 4 shots in order, each with the spoken word it starts on: who is seen, where, how close, what they do, and the feeling in their face. Change between the whole place, faces and things. Show the face of the one who hears the news.
+- subtitles that suit it: pop, plain or giant. Sounds only where something really happens.
+"""
+
 N, I, Z = {"type": "number"}, {"type": "integer"}, {"type": "string"}
 
 
@@ -123,7 +133,7 @@ def direct(S, b, files, talk, most, job):
     for k, a in enumerate(files):
         d, more = M.look_at(S, a)
         say += [{"type": "text", "text": f"File {k}: {a['name'][:80]}{more}"}, {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(d).decode()}}]
-    r = C.ask(S, S.claude_exe(), say, DIRECTOR.replace("{TONGUE}", TONGUES[b["lang"]]) + M.GRAPHICS, form(M), "Claude couldn't plan this video. ", 900)
+    r = C.ask(S, S.claude_exe(), say, DIRECTOR.replace("{TONGUE}", TONGUES[b["lang"]]) + (STORY if "story" in looks else "") + M.GRAPHICS, form(M), "Claude couldn't plan this video. ", 900)
     return tidy(r, files, talk, looks, most, S, b["on"])
 
 
@@ -157,7 +167,7 @@ def tidy(r, files, talk, looks, most, S, on):
     if not out:
         raise S.Oops("The plan came back empty. Say a bit more about the video and try again.")
     c = [x.lower() for x in (r.get("colors") or []) if re.fullmatch(r"#[0-9a-fA-F]{6}", str(x))]
-    return {"scenes": out, "world": str(r.get("world") or "")[:2000], "look": r.get("look") if r.get("look") in looks else next(iter(looks)), "colors": c[:4] if len(c) >= 4 else ["#14213d", "#2f6fdb", "#1f9e89", "#ffd166"],
+    return {"scenes": out, "world": str(r.get("world") or "")[:4000], "look": r.get("look") if r.get("look") in looks else next(iter(looks)), "colors": c[:4] if len(c) >= 4 else ["#14213d", "#2f6fdb", "#1f9e89", "#ffd166"],
             "subtitles": r.get("subtitles") if r.get("subtitles") in SUBS else "boxword", "title": re.sub(r"\s+", " ", str(r.get("title") or "")).strip()[:60] or "My video", "hook": str(r.get("hook") or "").strip()[:120],
             "caption": str(r.get("caption") or "")[:3000], "plan": str(r.get("plan") or "")[:500]}
 

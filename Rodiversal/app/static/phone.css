@@ -1,6 +1,6 @@
 /* Only used in the Rodiversal phone app. */
 html.rp{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-.rp [data-act=folder],.rp [data-act=notes],.rp [data-act=obsidian],.rp [data-act=keys],.rp #dir,.rp #nt,.rp #open,.rp #qopen,.rp #ph1,.rp #ud,.rp #qt{display:none!important}
+.rp [data-act=folder],.rp [data-a=folder],.rp [data-l],.rp [data-o],.rp [data-w=pshow],.rp [data-act=notes],.rp [data-act=obsidian],.rp [data-act=keys],.rp #dir,.rp #nt,.rp #open,.rp #qopen,.rp #ph1,.rp #ud,.rp #qt{display:none!important}
 .rpe,.rpe body{overflow:hidden;overflow:clip}.rpe body{position:fixed;inset:0;width:100%}
 #zb{display:none}.rp #zb{display:flex;gap:4px;margin-left:auto}.rp #zb button{width:38px;font-size:20px;font-weight:700;padding:0}
 @media(max-width:900px) and (orientation:portrait){

@@ -24,8 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.31"
-RELEASE = "1.6"  # the same number as the release on the public page
+VERSION = "2026-12-28.33"
+RELEASE = "1.7"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -1650,8 +1650,12 @@ class H(BaseHTTPRequestHandler):
             return self.js({"ok": 1})
         if p == "/api/open-folder":
             t = {"webp": downloads() / library().COPIES if (downloads() / library().COPIES).is_dir() else None, "notes": NOTES, "obsidian": "obsidian://open?path=" + quote(str(NOTES / "Rules.md"), safe="")}.get(b.get("what")) or downloads()
+            n = Path(str(b.get("file") or "-")).name
+            f = next((d / n for d in (downloads(), OUT, POUT) if (d / n).is_file()), None)
             try:
-                if os.name == "nt":
+                if f and os.name == "nt":
+                    subprocess.Popen(f'explorer /select,"{f}"')      # the folder, with the new file already picked
+                elif os.name == "nt":
                     os.startfile(t)
                 else:
                     subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(t)])
