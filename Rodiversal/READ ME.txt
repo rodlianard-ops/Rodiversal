@@ -33,6 +33,16 @@ do not want, such as sounds, moving cuts or charts.
 It takes about 10 to 40 minutes and uses your Claude or ChatGPT plan. Leave Rodiversal on; you can close the
 page. The result is a normal project, so you can still change everything.
 
+PHOTO POP: EDITS AROUND A RAW PHOTO
+Open One Hit Creator on the home page and click Photo Pop. Drop in a raw photo. What matters in it is cut out by
+itself, and you see your photo in four looks: night glow, magazine, color world and playful. Press Make my video, and
+big words, numbers, icons, cards and colors appear behind it, in front of it and around it. You don't have to type
+anything. You can pick where the edits may stand, how many there are, and what it should say.
+A photo takes about a minute. A clip of you talking works too: the edits come on the words you say. There the
+subject is cut out picture by picture, so half a minute of video takes about eight minutes.
+Without an account, photos still work, with a ready recipe and your own words.
+The result is a normal project. In the video editor you find all the edits in Graphics, under Photo Pop.
+
 TAGALOG, TAGLISH AND YOUR OWN VOICE
 In One Hit Creator, pick the language and the voice. For Tagalog, press Get this voice once. It is free and about
 3.6 GB. To use your own voice, press Use my own voice, read the short text out loud, and save it. The recording stays
@@ -98,7 +108,7 @@ you like, then open Ask Claude and click Do my comments. One Undo takes everythi
 Check the pictures, in the same place, lets Claude look for covered faces and text that is hard to read.
 
 EFFECTS
-Open Graphics. Snap zoom, Dolly zoom, Orbit, Phone mockup and the others are at the top. Effects with a person
+Open Graphics, then Effects: Snap zoom, Dolly zoom, Orbit, Phone mockup and more. Effects with a person
 in them need one person clearly in view. B-roll card and Paper collage dress up your own photos and clips.
 Zoom portal and Zoom through play between two clips.
 
@@ -147,6 +157,7 @@ llama.cpp     runs that voice on this computer (free, MIT license, comes with th
 eSpeak NG     tells the voice how to say words (free, GPL 3 license, comes with that download)
 Free clips    come from Pexels, Pixabay, Wikimedia Commons and Openverse. Your search words are sent to them
 3dicons       the 3D icons in the starter pack (free, CC0, from 3dicons.co)
+ISNet         cuts out what matters in a photo (free, Apache 2.0 code by Xuebin Qin and others, 180 MB the first time)
 MediaPipe     finds people and faces (made by Google, free, included, Apache 2.0 license)
 
 Keys: click Keys under the picture for the full list. Space plays, S splits, Ctrl+Z undoes.

@@ -56,6 +56,31 @@ header:not(#top)>button,.hd>button{background:var(--bg)}header:not(#top)>button:
 
 /* One Hit Creator: video or picture */
 #all .seg{display:inline-flex;gap:4px;background:var(--field);border-radius:99px;padding:5px;margin:4px 0 14px}#all .seg button{background:none;min-height:46px;padding:0 26px;border-radius:99px;font-weight:700;font-size:17px}#all .seg .on{background:var(--blue);color:var(--on)}
+/* Photo Pop */
+#all .seg.sm button{min-height:40px;padding:0 20px;font-size:15px}
+#all .dz{display:grid;place-items:center;align-content:center;gap:6px;width:100%;height:auto;min-height:190px;padding:24px 18px;margin:0 0 12px;border-radius:34px;border:3px dashed color-mix(in srgb,var(--ink) 34%,transparent);background:var(--field);text-align:center;font-size:19px}
+#all .dz:hover{border-color:var(--blue);background:var(--field)}
+#all .dz svg{width:52px;height:52px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#all .sty.pv{grid-template-columns:repeat(auto-fill,minmax(min(44%,150px),1fr));max-width:1080px}
+#all .sty.pv button{max-width:none}
+#all .sty.pv canvas,#all .sty.pv i{display:grid;width:100%;height:auto;aspect-ratio:4/5;border-radius:18px;margin:0 0 8px}
+#all .wh{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+#all .wh [role=switch]{display:grid;justify-items:center;gap:6px;height:auto;min-width:118px;padding:14px 14px 12px;border-radius:26px;background:var(--field);font-weight:700;font-size:15px}
+#all .wh [role=switch][aria-checked=true]{outline:4px solid var(--blue);outline-offset:-1px}
+#all .wh [role=switch][aria-checked=false]{opacity:.62}
+#all .wh svg{width:84px;height:68px}
+#all .wh .m{fill:var(--ink)}
+#all .wh .e{fill:var(--blue)}
+#all .wh .r{fill:none;stroke:var(--blue);stroke-width:4;stroke-linejoin:round}
+#all .wh .i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;background:transparent;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);font:italic 700 16px/1 Georgia,serif}
+#all .say.sm textarea{min-height:104px;padding-bottom:62px}
+#all .shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:900px;margin:0 0 18px}
+#all .pr button:not(.dk){background:var(--field)}
+#all .shots.film{display:block}
+#all .shots.film video{display:block;max-width:100%;max-height:min(70vh,640px);border-radius:24px;background:#000}
+#all .shots.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+#all .shots img{display:block;width:100%;border-radius:22px;background:var(--desk)}
+@media(max-width:640px){#all .shots{grid-template-columns:repeat(2,minmax(0,1fr))}#all .seg button{padding:0 13px;font-size:15px;white-space:nowrap}#all .wh .sw{flex-direction:column}#all .wh [role=switch]{min-width:88px;padding:12px 8px 10px}#all .wh svg{width:64px;height:52px}}
 body .po.oh{background:var(--s2)}body .po.oh i,body .po.oh:hover i{background:var(--c2);color:#40160a}#all .opt:has([data-k=kind]){grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));max-width:1080px}#pk.sp.sq .grid img{aspect-ratio:1}
 #all .opt input{display:block;width:100%;margin-top:4px;min-height:44px;border:0;border-radius:99px;background:var(--field);color:var(--ink);padding:4px 16px;font-size:16px;font-weight:600}
 #all .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:0 0 18px}#all .pics.one{grid-template-columns:minmax(0,1fr)}#all .pics figure{margin:0;background:var(--field);border-radius:30px;padding:12px;display:grid;gap:10px;align-content:start}#all .pics .im{display:grid;place-items:center;height:auto;padding:0;background:none;border-radius:20px;overflow:hidden}#all .pics .im img{display:block;max-width:100%;max-height:min(66vh,620px);border-radius:20px}#all .pics .round img{border-radius:50%}#all .pics .on{outline:4px solid var(--blue)}#all .pics .post{white-space:pre-wrap;font-size:15px;margin:0;max-height:210px;overflow:auto;background:var(--soft);border-radius:18px;padding:12px 16px}#all .pics .r button{background:var(--tint)}#all .pics .r .dk{background:var(--blue)}#all .pics small{overflow-wrap:anywhere}

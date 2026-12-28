@@ -6,7 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 COND, WAIT, BUSY, SEEN = threading.Condition(), [], {}, [0.0]
 PROC, USED = [None], [0.0]
-DOES = ("state", "edit", "look", "make", "new", "words", "save", "undo", "scene", "films", "story", "parts", "wide")
+DOES = ("state", "edit", "look", "make", "new", "words", "save", "undo", "scene", "films", "story", "parts", "wide", "pop")
 
 
 def browser():

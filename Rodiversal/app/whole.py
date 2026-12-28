@@ -402,9 +402,11 @@ def run(S, b, job):
         raise S.Oops("Rodiversal is already making something. Let that finish first.")
     try:
         pic = b.get("make") == "picture"
-        NOW.update(job=job, began=time.time(), request=str(b.get("request") or "")[:300], what="picture" if pic else "video", change=bool(pic and b.get("change")))
+        NOW.update(job=job, began=time.time(), request=str(b.get("request") or "")[:300], what="picture" if pic else "pop" if b.get("make") == "pop" else "video", change=bool(pic and b.get("change")))
         awake(1)
         try:
+            if b.get("make") == "pop":
+                return S.pop().make(S, b, job)
             if not pic:
                 return make(S, b, job)
             r = S.picture().make(S, b, job)
@@ -421,7 +423,7 @@ def state(S):
     j = NOW.get("job")
     out = {"ready": S.scene().ready(), "brain": S.gpt().name(S), "pics": S.picture().state(S)}
     st = S.scene().state()
-    out.update(looks=st["styles"], films=st["lemo"], made=st["made"], helpers=st["helpers"])
+    out.update(looks=st["styles"], films=st["lemo"], made=st["made"], helpers=st["helpers"], pop=S.pop().state(S))
     if j:
         out["job"] = {"id": j["id"], "state": j["state"], "note": j.get("note"), "progress": j.get("progress"), "error": j.get("error"), "result": j.get("result"), "stopping": bool(j.get("stop")), "minutes": round((time.time() - NOW["began"]) / 60)}
         out.update(plan=NOW.get("plan"), name=NOW.get("name"), project=NOW.get("project"), request=NOW.get("request"), what=NOW.get("what"), change=NOW.get("change"), last=NOW.get("last") if NOW.get("change") else None)

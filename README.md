@@ -12,7 +12,7 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 
 ## What it is for
 
-Make whole videos, cartoon stories and pictures from one idea, edit videos and photos, design posts and flyers, and keep the files of every brand in one place. The [full list of features](#features) is further down.
+Make whole videos, cartoon stories and pictures from one idea, turn a raw photo into an edited video, edit videos and photos, design posts and flyers, and keep the files of every brand in one place. The [full list of features](#features) is further down.
 
 Your projects stay on your computer. Some tools use the internet: Claude or ChatGPT for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
@@ -48,6 +48,18 @@ Your own photos stay as they are. Everything else is drawn.
 The voice is made on your own computer, so your recording never leaves it. A minute of speech takes about five minutes to make. Only use the voice of someone who said yes.
 
 Not sure what a switch or a style does? Rest your mouse on the **i**, or on the style, to see what it is good for.
+
+## Photo Pop: edits around a raw photo
+
+![One drawn person in the four looks of Photo Pop: night glow, magazine, color world and playful](pictures/photo-pop.png)
+
+On the home page, open **One Hit Creator** and click **Photo Pop**.
+
+1. Drop in a raw photo. What matters in it is cut out by itself, and you see your photo in four looks.
+2. Click **Make my video**. That is all. After about a minute, big words, numbers, icons, cards and colors appear behind it, in front of it and around it.
+3. Want something else? Pick a look, where the edits may stand, and how many there are, or say what it should say.
+
+A clip of you talking works too: the edits come on the words you say. There every picture is cut out one by one, so half a minute takes about eight minutes. The first time, a free helper of 180 MB is downloaded. It works on your own computer, so your photo is only sent to your own Claude or ChatGPT account, which plans the edits. Without an account, a ready recipe with your own words does it.
 
 ## Make a full story of 5 or 10 minutes
 
@@ -183,6 +195,22 @@ Type or speak one idea and get a whole video back. Claude or ChatGPT writes the 
 - **No account connected?** It tells you before anything starts, with a button to Settings.
 - The result is a normal project, so you can still change everything.
 
+### Photo Pop (new in 1.8)
+
+Drop in one raw photo and get a finished video in about a minute. What matters in the photo is cut out by itself, and the edits appear behind it, in front of it and around it.
+
+- **No typing needed.** Leave the text empty, and it finds something true to say about your photo. Or type or speak what it should say.
+- **Four looks, on your own photo:** night glow, magazine, color world and playful. You see your photo in all four before you choose, and they move when you rest your mouse on them.
+- **You decide where and how much:** behind, in front or around, and a couple of edits or a lot.
+- **31 edits:** giant words behind you, numbers that count, glowing drawings, a magazine cover, colored rooms, light that runs around you, cards, ticked steps, labels that point at parts of the photo, crossed-out things that fall down, comments, stamps, before and after, and more.
+- **Words you can read, faces that stay free:** every edit looks for its own place around the subject.
+- **More than one photo?** They take turns, with changes like color rings and falling tiles.
+- **A clip of you talking works too:** the edits come on the words you say, and you are cut out picture by picture, down to the hair.
+- **Any shape:** tall, square, post or wide.
+- **No invented facts:** numbers and prices only appear when you gave them.
+- **Works without an account too,** with a ready recipe and your own words.
+- Everything is a normal project. In the video editor, all the edits are in Graphics, under Photo Pop.
+
 ### Full stories (new in 1.7)
 
 Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into parts for TikTok, Reels and Shorts.
@@ -207,7 +235,7 @@ Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into
 - **Copy a style:** paste a link to a video you like and use its style of editing on your own clips.
 - **Shorts from a long video:** finds the best parts and makes a short from each.
 - **Check the pictures:** looks for covered faces and text that is hard to read.
-- **Edit from a chat:** tell your own Claude or ChatGPT app what to make or change, also from your content calendar.
+- **Edit from a chat:** tell your own Claude or ChatGPT app what to make or change, also from your content calendar. New in 1.8: send it a raw photo and say "Photo Pop this".
 - **Your choice:** use your own Claude or ChatGPT account, and switch at any time.
 
 ### Edit videos
@@ -216,6 +244,7 @@ Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into
 - **Subtitles:** made for you in 14 styles, with key words in color, other languages, and a subtitle file for YouTube and Facebook.
 - **Titles:** 18 styles that move. Save one video for each title to see which one works best.
 - **Templates:** 16 ready-made styles, and you can save your own.
+- **Photo Pop edits (new in 1.8):** 31 edits that stand behind, in front of and around the subject of a photo or a clip.
 - **Graphics:** checklists, number count-ups, price tags, ratings, text messages, map pins, charts, countdowns, end cards and more.
 - **Effects:** snap zoom, dolly zoom, paper cutout, orbit, phone mockup, magazine cover, headline storm, chat takeover, liquid glass and more.
 - **Transitions:** 13 kinds, such as whip, wipe, glitch, circle and zoom portal.
@@ -264,6 +293,6 @@ Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into
 
 ## Other people's work
 
-Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Codex, HyperFrames, GSAP, Three.js, Obsidian, MediaPipe, Mediabunny, Kokoro, eSpeak NG, VoxCPM2 (Apache 2.0) and llama.cpp (MIT). **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). The guides behind the animation styles are parts of Motion Maxxing, Vox Explainer and HyperFrames (Apache 2.0), and of Animation Principles, Motion Design, the GSAP skills and gbro Collage B-roll (MIT). Rodiversal is not made by any of them. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
+Rodiversal uses these tools, each with its own license: FFmpeg, Whisper, yt-dlp, Python, Node.js, Claude Code, Codex, HyperFrames, GSAP, Three.js, Obsidian, MediaPipe, IS-Net (Apache 2.0, by Xuebin Qin and others), Mediabunny, Kokoro, eSpeak NG, VoxCPM2 (Apache 2.0) and llama.cpp (MIT). **Remotion** is free for people and companies of up to 3. Bigger companies need [a license from Remotion](https://www.remotion.dev/license). The writing guides are [ContentSkills by Blotato](https://github.com/blotato/contentskills) (MIT license). The guides behind the animation styles are parts of Motion Maxxing, Vox Explainer and HyperFrames (Apache 2.0), and of Animation Principles, Motion Design, the GSAP skills and gbro Collage B-roll (MIT). Rodiversal is not made by any of them. License texts are next to the included parts, and the starter pack's sources are in `Rodiversal/app/pack/SOURCES.txt`.
 
 Only download or use videos, pictures and music you have the right to use.

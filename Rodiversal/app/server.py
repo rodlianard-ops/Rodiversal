@@ -24,8 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.40"
-RELEASE = "1.7"  # the same number as the release on the public page
+VERSION = "2026-12-28.41"
+RELEASE = "1.8"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -505,6 +505,11 @@ def picture():
 
 def myvoice():
     import myvoice as m
+    return m
+
+
+def pop():
+    import pop as m
     return m
 
 
@@ -1151,7 +1156,7 @@ def proj_path(pid):
 
 
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-         ".woff2": "font/woff2", ".mp4": "video/mp4", ".m4a": "audio/mp4", ".jpg": "image/jpeg", ".png": "image/png", ".json": "application/json", ".wav": "audio/wav", ".svg": "image/svg+xml", ".webp": "image/webp", ".pdf": "application/pdf", ".wasm": "application/wasm"}
+         ".woff2": "font/woff2", ".ttf": "font/ttf", ".mp4": "video/mp4", ".m4a": "audio/mp4", ".jpg": "image/jpeg", ".png": "image/png", ".json": "application/json", ".wav": "audio/wav", ".svg": "image/svg+xml", ".webp": "image/webp", ".pdf": "application/pdf", ".wasm": "application/wasm"}
 
 
 class H(BaseHTTPRequestHandler):
@@ -1520,6 +1525,8 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/whole":
             whole().free(me)
             return self.js(start(lambda j: whole().run(me, b, j)))
+        if p == "/api/pop":
+            return self.js(start(lambda j: pop().do(me, b, j)))
         if p == "/api/scene":
             return self.js(start(lambda j: scene().design(me, b, j)))
         if p == "/api/newer/get":

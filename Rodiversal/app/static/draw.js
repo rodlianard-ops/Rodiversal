@@ -1,6 +1,7 @@
 // Everything that ends up in the picture is drawn here. The preview and the saved video use the same code.
 import * as gl from './gl.js';
 import { install, dress, through } from './effects.js';
+import { POPS, stage, known, ground, popCut, holding } from './pop.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = x => 1 - (1 - x) ** 3;
 const back = x => { x = clamp(x); return 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; };
@@ -43,9 +44,12 @@ export const SUBS = {
   neon: { n: 'Neon', f: 'Poppins', w: 800, s: 64, c: '#fff', act: { c: '#8df3ff', k: 1.06 }, sh: { c: '#00b7ff', b: 30, y: 0 }, lh: 1.22 },
   marks: { n: 'Highlighter', f: 'Inter', w: 800, s: 62, c: '#fff', act: { c: '#111', bg: '#ffe23d' }, st: [7, '#000'], lh: 1.28 },
   hand: { n: 'Marker pen', f: 'Permanent Marker', w: 400, s: 70, c: '#fff', act: { c: '#ffd23f' }, st: [8, '#000'], lh: 1.2 },
+  label: { n: 'Green label', f: 'Instrument Serif', w: 400, s: 66, c: '#f3ede0', later: .45, hi: { c: '#ecca7c' }, box: ['#1f4031', 18, 4], lh: 1.24 },
+  glow: { n: 'White and slanted', f: 'Inter', w: 800, s: 50, c: '#fff', hi: { c: '#7dbbff', it: 1, f: 'Playfair Display', w: 700, k: 1.16 }, sh: { c: 'rgba(0,0,0,.75)', b: 14, y: 2 }, lh: 1.25 },
+  soft: { n: 'Grey label', f: 'Inter', w: 800, s: 54, c: '#fff', hi: { c: '#ffd98a' }, box: ['rgba(62,62,68,.86)', 20, 18], lh: 1.36 },
   tall: { n: 'Tall caps', f: 'Bebas Neue', w: 400, s: 98, up: 1, c: '#fff', act: { c: '#ff8a5c' }, sh: SH, lh: 1.05, pop: 1 },
 };
-const font = (st, size, hi) => `${(st.it || hi?.it) ? 'italic ' : ''}${st.w} ${size * (hi?.k || 1)}px "${st.f}", Arial, sans-serif`;
+const font = (st, size, hi) => `${(st.it || hi?.it) ? 'italic ' : ''}${hi?.w || st.w} ${size * (hi?.k || 1)}px "${hi?.f || st.f}", ${/Serif|Playfair/.test(hi?.f || st.f) ? '"Playfair Display", serif' : 'Arial, sans-serif'}`;
 
 // Break text into measured lines. *stars* mark highlighted words.
 function lines(ctx, text, st, size, maxW) {
@@ -209,7 +213,7 @@ Object.assign(GFX, {
     const [a, ...b] = L(g.text), v = clamp(parseFloat(a.replace(/[^\d.]/g, '')) || 0, 0, 100), q = easeOut(clamp(t / 1.2)), y = b.length ? -90 : 0; c.lineWidth = 58; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(0, y, 220, 0, 7); c.stroke(); if (v) { c.strokeStyle = g.color; c.beginPath(); c.arc(0, y, 220, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.002, q * v / 100)); c.stroke(); }
     rich(c, Math.round(v * q) + '%', T('Archivo Black', 400, 128, '#fff', { sh: SH }), { cx: 0, cy: y, maxW: 360 }); if (b.length) rich(c, b.join(' '), T('Poppins', 800, 54, '#fff', { sh: SH, lh: 1.12 }), { cx: 0, cy: 245, maxW: 820, a: clamp(t * 2 - 1) }); return [b.length ? 820 : 500, b.length ? 760 : 520]; } },
 });
-install({ GFX, T, rich, lines, ink, cue });
+install({ GFX, T, rich, lines, ink, cue }); Object.assign(GFX, POPS);
 // ---------- moving backgrounds, for scenes without a photo or clip ----------
 export const ARTS = { night: ['Midnight', '#151936', '#3c4bb5', '#7b429f', '#ffd23f'], ocean: ['Ocean', '#0b2440', '#1767a6', '#1f98a8', '#ffe45c'], forest: ['Forest', '#0e2a25', '#1e7658', '#48964c', '#ffd86b'], sunset: ['Sunset', '#35182f', '#b9433d', '#d07a28', '#ffe08a'], candy: ['Candy', '#351d4c', '#a83f86', '#6457d4', '#ffd98a'], coal: ['Charcoal', '#16171c', '#383d4c', '#565d74', '#ff9466'] };
 export const PATS = { blobs: 'Soft shapes', waves: 'Waves', rings: 'Rings', rays: 'Rays', dots: 'Dots' };
@@ -236,7 +240,7 @@ export const BACKS = { '': 'Keep it', blur: 'Blur it', color: 'One color', pictu
 export const HANIM = { none: 'None', pop: 'Pop', words: 'Word by word', rise: 'Rise', type: 'Typing', fade: 'Fade in', slide: 'Slide in' };
 /** The transition into one clip, and whether any clip needs the last picture of the one before it. */
 const into = (p, g) => { const tr = g.c.tr || p.look.trans; return g.i > 0 && tr !== 'none' && (!g.contig || (g.c.tr && ['flash', 'zoom', 'whip', 'dip', 'blur', 'spin', 'glitch', 'portal', 'through'].includes(tr))) ? tr : 'none'; };
-export const usesPerson = p => !!p.hook.behind || p.clips.some(c => c.bg) || (p.items || []).some(i => i.behind || GFX[i.kind]?.person);
+export const usesPerson = p => !!p.hook.behind || p.clips.some(c => c.bg) || p.clips.some(c => !(c.img && c.pop)) && (p.items || []).some(i => i.behind || GFX[i.kind]?.person || GFX[i.kind]?.pop && GFX[i.kind].full);
 export const usesPrev = p => ['fade', 'wipe', 'slide', 'whip', 'blur', 'circle', 'portal', 'through'].some(k => p.look.trans === k || p.clips.some(c => c.tr === k));
 
 const t = (n, note, sample, hook, subs, look, extra = {}) => ({ n, note, sample, hook, subs, look: { layout: 'full', grade: 'none', zoom: 'none', trans: 'none', bars: 0, grain: 0, vhs: 0, vig: 0, panel: '#101010', prog: 0, ...look }, ...extra });
@@ -348,18 +352,51 @@ export function region(p, W, H) {
   if (l === 'split') return { x: 0, y: H * .38, w: W, h: H * .62 }; return { x: 0, y: 0, w: W, h: H };
 }
 
+// ---------- a photo in layers ----------
+const LAYER = new Map(), small = (img, w, h, most) => { const k = Math.min(1, most / Math.max(w, h)), c = mk(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return [c, x]; };
+/** Pictures that are worked out once for a photo and used again in every frame. */
+const once = (key, f) => { if (!LAYER.has(key)) { if (LAYER.size > 40) LAYER.delete(LAYER.keys().next().value); LAYER.set(key, f()); } return LAYER.get(key); };
+/** Where the wall behind the subject is bright, so words can turn dark there. */
+const brightOf = (id, p) => once('b' + id, () => { const [c, x] = small(p.img, p.w, p.h, 420), d = x.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) { const v = clamp((d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11 - 176) / 26); d.data[i] = d.data[i + 1] = d.data[i + 2] = 0; d.data[i + 3] = v * 255; } x.putImageData(d, 0, 0); return c; });
+/** The shape of the subject in one color, r wider on every side. */
+function shape(key, me, col, r, most = 1100) {
+  return once(key + col + r.toFixed(1), () => { const k = Math.min(1, most / Math.max(me.w, me.h)), q = Math.ceil(r * k) + 2, c = mk(Math.round(me.w * k) + 2 * q, Math.round(me.h * k) + 2 * q), x = c.getContext('2d'); const s = mk(c.width, c.height), y = s.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(me.img, q, q, me.w * k, me.h * k); y.globalCompositeOperation = 'source-in'; y.fillStyle = col; y.fillRect(0, 0, c.width, c.height); if (r > .5) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; x.drawImage(s, Math.cos(a) * r * k, Math.sin(a) * r * k); } x.drawImage(s, 0, 0); return { c, k, q }; });
+}
+/** A soft shadow of the subject, for when it stands in front of a plain color. */
+const shadeOf = (id, me) => once('s' + id, () => { const k = 260 / Math.max(me.w, me.h), q = 24, c = mk(Math.round(me.w * k) + 2 * q, Math.round(me.h * k) + 2 * q), x = c.getContext('2d'), [s, y] = [mk(c.width, c.height)].map(e => [e, e.getContext('2d')])[0]; y.drawImage(me.img, q, q, me.w * k, me.h * k); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#000'; y.fillRect(0, 0, c.width, c.height); x.filter = 'blur(6px)'; x.drawImage(s, 0, 0); x.filter = 'none'; return { c, k, q }; });
+const snapped = { key: '', c: null };
+
 /** Things laid over the whole video, like light leaks. The title and the person logic treat them as see-through. */
 const laid = i => i.kind === 'media' && i.full && (i.ov || i.mix), MODE = { screen: 'screen', multiply: 'multiply', soft: 'soft-light' };
+const POPIN = { rings: .7, tiles: .9, slide: .45, whip: .4, zoom: .4, blur: .4, fade: .4, flash: .35 }, L2 = s => String(s || '').split('\n').filter(x => x.trim()).length;
+/** In a filmed clip the subject is looked up once for every clip, so nothing jumps when the person moves. */
+function seen(p, g, me, R, cl, z, fit, W, H, u, base0, live0) {
+  const q = g.c.pop?.q || once('v' + p.id + g.c.id + [cl.zoom, cl.px, cl.py, fit, W, H].join(), () => { const [c, x] = small(me.img, me.w, me.h, 60), d = x.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height; let a = w, b = h, e = -1, f = -1; for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 120) { const X = i % w, Y = Math.floor(i / w); a = Math.min(a, X); e = Math.max(e, X); b = Math.min(b, Y); f = Math.max(f, Y); } if (e < 0) return {}; let l = w, r = -1; for (let y = b; y < Math.min(h, b + Math.max(2, (f - b) / 8)); y++) for (let X = 0; X < w; X++) if (d[(y * w + X) * 4 + 3] > 120) { l = Math.min(l, X); r = Math.max(r, X); } return { box: [a / w, b / h, (e + 1) / w, (f + 1) / h], top: [(l + r + 1) / 2 / w, b / h, (r - l + 1) / w] }; });
+  const far = fit === 'blur' && Math.abs(me.w / me.h - R.w / R.h) > .08, k = z * (cl.zoom || 1), s = (far ? Math.min : Math.max)(R.w / me.w, R.h / me.h) * k, [px, py] = cl.at ? aim(me, R, k, cl.at) : [cl.px || 0, cl.py || 0], P = far ? [s, R.x + (R.w - me.w * s) / 2 + px * R.w / 4, R.y + (R.h - me.h * s) / 2 + py * R.h / 4] : [s, R.x - (me.w - R.w / s) * (.5 + px / 2) * s, R.y - (me.h - R.h / s) * (.5 + py / 2) * s];
+  return { ...known(q, me, P, W, H, u), field: live0.some(i => GFX[i.kind]?.field), ghost: (c, col, dx, dy, zz = 1, a = 1, r = 0) => { const w = Math.min(540, me.w), n = r ? 16 : 0, m = Math.round(me.h * w / me.w), [e, y] = sheet('ghost', { w, h: m }), [f, x] = sheet('ghost2', { w, h: m }), G = r * u / P[0] * w / me.w; y.drawImage(me.img, 0, 0, w, m); y.globalCompositeOperation = 'source-in'; y.fillStyle = col; y.fillRect(0, 0, w, m); for (let i = 0; i < n; i++) x.drawImage(e, Math.cos(i / n * 6.2832) * G, Math.sin(i / n * 6.2832) * G); x.drawImage(e, 0, 0); c.save(); c.setTransform(base0); c.globalAlpha *= a; const cw = me.w * P[0], ch = me.h * P[0], cx = P[1] + cw / 2, cy = P[2] + ch; c.drawImage(f, cx - cw / 2 * zz + dx * u, cy - ch * zz + dy * u, cw * zz, ch * zz); c.restore(); } };
+}
 /** Draw one moment of the video. src(kind, item, time) gives {img,w,h} or null. Returns boxes for dragging. */
 export function render(ctx, W, H, p, t, src, o = {}) {
   const sg = o.segs || segs(p), D = sg.at(-1)?.e || 0, u = Math.min(W, H) / 1080, L = p.look, px = o.px || 1, boxes = [];
   ctx.save(); ctx.fillStyle = L.layout === 'full' ? '#000' : L.panel; ctx.fillRect(0, 0, W, H);
   const g = sg.find(g => t >= g.s && t < g.e) || (t >= D ? sg.at(-1) : null), R = region(p, W, H);
   const live = (p.items || []).filter(i => t >= i.s && t < i.s + i.d && i.kind !== 'sfx').sort((a, b) => (b.full ? 1 : 0) - (a.full ? 1 : 0));
-  let me = null, prev = null, cl, z = 1, fit, flt = ''; const cam = live.find(i => GFX[i.kind]?.cam), CG = cam && GFX[cam.kind], solo = live.some(i => GFX[i.kind]?.solo), noTitle = solo || live.some(i => GFX[i.kind]?.top);
-  if (g) {
+  let me = null, prev = null, cl, z = 1, fit, flt = ''; const cam = live.find(i => GFX[i.kind]?.cam), CG = cam && GFX[cam.kind], solo = live.some(i => GFX[i.kind]?.solo), noTitle = solo || live.some(i => GFX[i.kind]?.top), base0 = ctx.getTransform();
+  let X = null, mine = null, deep = null, carded = 0; const apart = g?.c.pop && o.layers?.(g); let field = live.some(i => GFX[i.kind]?.field && i.behind && t - i.s > .18 && i.s + i.d - t > .1);
+  if (apart) {      // a photo that was taken apart: what was behind, then the edits, then the subject
+    const loc = t - g.s, { cut, plate, q } = apart, S = stage(g.c.pop, q, cut, W, H, loc, g.e - g.s), [pl, pt, pr, pb] = q.pad, id = g.c.asset, kick = live.reduce((a, i) => { const k = GFX[i.kind]?.kick; if (!k) return a; const n = i.kind === 'popstamps' ? L2(i.text) : 1; for (let j = 0; j < n; j++) { const p = t - i.s - (i.at?.[j] ?? .05 + j * Math.min(.42, (i.d - .8) / Math.max(1, n))) - .12; if (p > 0) a += Math.exp(-p * 9) * .022; } return a; }, 0), bump = f => { ctx.save(); if (kick > .0004) { ctx.translate(W / 2, H / 2); ctx.scale(1 + kick, 1 + kick); ctx.translate(-W / 2, -H / 2); } f(); ctx.restore(); }, dim = live.reduce((a, i) => GFX[i.kind]?.dim ? Math.max(a, clamp((t - i.s) / .3)) : a, 0);
+    carded = S.card && !S.solo; if (carded) field = false; const K0 = known(q, cut, S.me, W, H, u), under = () => live.filter(i => GFX[i.kind]?.field).forEach(i => { ctx.save(); ctx.globalAlpha = 1; ctx.translate(W / 2, H / 2); ctx.scale(u, u); holding(i.hold); GFX[i.kind].draw(ctx, i, t - i.s, i.d, W / u, H / u, null, K0); holding(0); ctx.restore(); });      // on a card, a colored room is the ground the card stands on
+    flt = [GRADES[L.grade]?.[1] || '', tune(g.c)].filter(Boolean).join(' '); const back = () => { const [s, x, y] = S.bg; ctx.drawImage(plate.img, x - pl * cut.w * s, y - pt * cut.h * s, cut.w * (1 + pl + pr) * s, cut.h * (1 + pt + pb) * s); };
+    bump(() => { if (flt) ctx.filter = flt; if (S.solo) { ctx.filter = 'none'; ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(u, u); ground(ctx, W / u, H / u, g.c.pop.g || '#1c3a2c', g.c.pop.pat || 'glow', t); ctx.restore(); } else if (S.card) { ctx.filter = 'none'; ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(u, u); ground(ctx, W / u, H / u, g.c.pop.g || '#1c3a2c', g.c.pop.pat || 'glow', t, (S.card[0] + S.card[2] / 2 - W / 2) / u, (S.card[1] + S.card[3] / 2 - H / 2) / u); ctx.restore(); under(); const [x, y, w, h] = S.card; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.42)'; ctx.shadowBlur = 60 * u * px; ctx.shadowOffsetY = 26 * u * px; ctx.fillStyle = '#fff'; rr(ctx, x - 10 * u, y - 10 * u, w + 20 * u, h + 20 * u, 50 * u); ctx.fill(); ctx.restore(); ctx.save(); rr(ctx, x, y, w, h, 42 * u); ctx.clip(); if (flt) ctx.filter = flt; back(); ctx.restore(); } else back(); }); ctx.filter = 'none';
+    if (L.vig) { const q = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .4, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = q; ctx.fillRect(0, 0, W, H); }
+    const [ms, mx, my] = S.me, draw1 = (r, dx = 0, dy = 0, z = 1, cx = mx + cut.w * ms / 2, cy = my + cut.h * ms) => { const w = r.c.width / r.k * ms * z, h = r.c.height / r.k * ms * z, X0 = mx - r.q / r.k * ms, Y0 = my - r.q / r.k * ms; return [cx + (X0 - cx) * z + dx, cy + (Y0 - cy) * z + dy, w, h]; };
+    X = { ...known(q, cut, S.me, W, H, u), field, plain: !!(S.card || S.solo), bright: field || S.card || S.solo ? null : x => { x.save(); x.setTransform(base0); x.globalAlpha = 1 - dim * .85; const [s, a, b] = S.bg; x.drawImage(brightOf(id, plate), a - pl * cut.w * s, b - pt * cut.h * s, cut.w * (1 + pl + pr) * s, cut.h * (1 + pt + pb) * s); x.restore(); },
+      ghost: (c, col, dx, dy, z = 1, a = 1, r = 0) => { const q = shape(id, cut, col, Math.round(r * u / S.s * 2) / 2), [x, y, w, h] = draw1(q, dx * u, dy * u, z); c.save(); c.setTransform(base0); c.globalAlpha *= a; c.drawImage(q.c, x, y, w, h); c.restore(); } };
+    deep = i => { const z = 1 + (S.me[0] / S.s - 1) * .35; if (!S.card && !S.solo && Math.abs(z - 1) > .0005) { const [cx, cy] = [W / 2 + X.head[0] * u, H / 2 + X.head[1] * u]; ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-cx, -cy); } };
+    me = cut; mine = () => bump(() => { const boxed = S.card && !S.solo; if (field || S.card || S.solo) { const q = shadeOf(id, cut), [x, y, w, h] = draw1(q, 0, 22 * u); ctx.globalAlpha = boxed ? .3 : .42; ctx.save(); if (boxed) { ctx.beginPath(); ctx.rect(0, 0, W, S.card[1] + S.card[3]); ctx.clip(); } ctx.drawImage(q.c, x, y, w, h); ctx.restore(); ctx.globalAlpha = 1; } if (boxed) { const [x, y, w, h] = S.card; const [a, b, c] = S.touch, l = a ? x : x - W, r = c ? x + w : x + w + W, up = b ? y : y - H; ctx.beginPath(); ctx.rect(l, up, r - l, y + h * .5 - up); ctx.roundRect(x, y, w, h, 42 * u); ctx.clip(); } if (flt) ctx.filter = flt; ctx.drawImage(cut.img, mx, my, cut.w * ms, cut.h * ms); ctx.filter = 'none'; });
+  } else if (g) {
     const loc = t - g.s, when = clamp(g.c.in + loc * (g.c.speed || 1), g.c.in, g.c.out - .001); let f = g.c.art ? artOf(g.c, loc + g.i * 7, W, H) : src('clip', g, when); fit = g.c.fit || p.fit; cl = pose(p, g, loc); z = zoomOf(p, g, loc);
-    const behind = (p.hook.behind && p.hook.text.trim()) || live.some(i => i.behind), m = f && o.person && (g.c.bg || behind || CG?.person) ? o.person(g, f, when) : null; let only = null; if (m) { me = cutout(f, m); if (g.c.bg) f = backdrop(f, me, g.c, src); only = me; if (!behind) me = null; }
+    const behind = (p.hook.behind && p.hook.text.trim()) || live.some(i => i.behind || GFX[i.kind]?.pop && GFX[i.kind].full), m = f && o.person && (g.c.bg || behind || CG?.person) ? o.person(g, f, when) : null; let only = null; if (m) { me = cutout(f, m); if (g.c.bg) f = backdrop(f, me, g.c, src); only = me; if (!behind) me = null; }
     const tr = into(p, g), nx = sg[g.i + 1], ntr = nx ? into(p, nx) : 'none', TR = Math.min(['portal', 'through'].includes(tr) ? Math.max(L.td || 0, .6) : L.td || .35, (g.e - g.s) / 2), v = tr !== 'none' ? clamp(loc / TR) : 1; prev = v < 1 && o.prev?.(g);
     const base = GRADES[L.grade]?.[1] || '', pg = sg[g.i - 1], old = r => { ctx.filter = [base, tune(pg.c)].filter(Boolean).join(' ') || 'none'; place(ctx, prev, r, pose(p, pg, pg.e - pg.s), zoomOf(p, pg, pg.e - pg.s), pg.c.fit || p.fit); ctx.filter = flt || 'none'; }; flt = [base, tune(g.c)].filter(Boolean).join(' '); if (flt) ctx.filter = flt;
     if (tr === 'zoom') z *= 1 + .45 * (1 - easeOut(v));
@@ -386,6 +423,7 @@ export function render(ctx, W, H, p, t, src, o = {}) {
       const face = spot(p, g, loc, f, W, H); ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); CG.cam_(ctx, { A: a, B, W, H, u, px, t: lt, d: cam.d, g: { ...cam, color: cam.color || '#ffd23f' }, face, pic: CG.pic && cam.asset ? src('item', cam, lt) : null, clip: [g.c.id, L.layout, g.c.zoom, g.c.px, g.c.py, cam.s].join() }); ctx.restore(); me = null;
     }
   }
+  if (!X && me && live.some(i => GFX[i.kind]?.pop)) X = seen(p, g, me, R, cl, z, fit, W, H, u, base0, live);
   // full-frame b-roll sits under the text
   const one = i => {
     const lt = t - i.s, out = i.kind === 'end' ? 1 : clamp((i.d - lt) / .22);
@@ -401,8 +439,8 @@ export function render(ctx, W, H, p, t, src, o = {}) {
       const n = i.assets.length, w = W * .94 / n, h = Math.min(H * .2, w * 1.1), x0 = W * .03, y = i.y * H - h / 2; ctx.save();
       i.assets.forEach((a, k) => { const f = src('band', { id: i.id + k, asset: a }, lt), v = easeOut(clamp((lt - k * .12) / .3)); if (!f) return; ctx.save(); ctx.globalAlpha = Math.min(v, out); ctx.fillStyle = '#fff'; rr(ctx, x0 + w * k + 4 * u, y - (1 - v) * 80 * u, w - 8 * u, h, 14 * u); ctx.fill(); place(ctx, f, { x: x0 + w * k + 10 * u, y: y + 6 * u - (1 - v) * 80 * u, w: w - 20 * u, h: h - 12 * u, r: 9 * u }, {}, 1); ctx.restore(); }); ctx.restore(); boxes.push({ id: i.id, x: x0, y, w: W * .94, h }); return;
     }
-    const G = GFX[i.kind]; if (!G || G.cam) return; ctx.save(); ctx.globalAlpha = out; const s = u * (i.k || 1); ctx.translate(G.full ? W / 2 : i.x * W, G.full ? H / 2 : i.y * H); ctx.scale(G.full ? u : s, G.full ? u : s);
-    const [w, h] = G.draw(ctx, i, lt, i.d, W / u, H / u, i.asset ? src('item', i, lt) : null); ctx.restore(); if (!G.full) boxes.push({ id: i.id, x: i.x * W - w * s / 2, y: i.y * H - h * s / 2, w: w * s, h: h * s });
+    const G = GFX[i.kind]; if (!G || G.cam) return; ctx.save(); if (deep && i.behind && !G.full) deep(i); ctx.globalAlpha = G.own ? 1 : out; const s = u * (i.k || 1); if (X) X.file = G.many ? n => i.assets?.[n] ? src('band', { id: i.id + n, asset: i.assets[n] }, lt) : null : null; ctx.translate(G.full ? W / 2 : i.x * W, G.full ? H / 2 : i.y * H); ctx.scale(G.full ? u : s, G.full ? u : s);
+    holding(i.hold); const [w, h] = G.draw(ctx, i, lt, i.d, W / u, H / u, i.asset ? src('item', i, lt) : null, X); holding(0); ctx.restore(); if (!G.full) boxes.push({ id: i.id, x: i.x * W - w * s / 2, y: i.y * H - h * s / 2, w: w * s, h: h * s });
   };
   const front = me && !prev && !live.some(i => i.full && !laid(i)); live.filter(i => i.full && !(front && laid(i))).forEach(one);
   if (L.vhs) { ctx.fillStyle = 'rgba(0,0,0,.13)'; for (let y = 0; y < H; y += 6 * u) ctx.fillRect(0, y, W, 2 * u); const y = (t * 140 % (H + 200)) - 100; ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, y, W, 60 * u); rich(ctx, 'PLAY', T('JetBrains Mono', 700, 46, '#fff', { sh: SH }), { cx: 105 * u, cy: H * .06, maxW: 600, align: 'left', k: u, px }); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(60 * u, H * .06 - 17 * u); ctx.lineTo(88 * u, H * .06); ctx.lineTo(60 * u, H * .06 + 17 * u); ctx.fill(); }
@@ -415,13 +453,19 @@ export function render(ctx, W, H, p, t, src, o = {}) {
     ctx.save(); if (a === 'pop') { const v = back((q + ((h.s || 0) ? 0 : .13)) / .32); ctx.translate(op.cx, op.cy); ctx.scale(v, v); ctx.translate(-op.cx, -op.cy); }
     boxes.push({ id: 'hook', ...rich(ctx, h.text, hs, op) }); ctx.restore();
   }
-  if (front) { live.filter(i => i.behind && i.kind !== 'end').forEach(one); ctx.save(); if (L.lut && gl.looksReady(L.lut)) { const [c, y] = sheet('lut', me); y.filter = flt || 'none'; y.drawImage(me.img, 0, 0); me = gl.look({ img: c, w: me.w, h: me.h }, L.lut, L.lutk ?? .8); } else if (flt) ctx.filter = flt; if (L.bars) { const b = W > H ? H * .11 : H * .09; ctx.beginPath(); ctx.rect(0, b, W, H - b * 2); ctx.clip(); } place(ctx, me, R, cl, z, fit, 1); ctx.restore(); live.filter(laid).forEach(one); } else live.filter(i => i.behind && !i.full && i.kind !== 'end').forEach(one);
-  live.filter(i => !i.full && !i.behind && i.kind !== 'end').forEach(one);
+  const depth = i => { const G = GFX[i.kind]; return G?.field ? 0 : G?.dim ? 1 : G?.pop && G.full ? 2 : 3; }, deepest = (a, b) => depth(a) - depth(b);
+  const over = () => live.filter(i => GFX[i.kind]?.over).forEach(i => { ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(u, u); holding(i.hold); GFX[i.kind].over(ctx, i, t - i.s, i.d, W / u, H / u, null, X); holding(0); ctx.restore(); }), order = i => GFX[i.kind]?.first ? 0 : 1, late = i => GFX[i.kind]?.last;
+  if (mine) { live.filter(i => i.behind && i.kind !== 'end' && !(carded && GFX[i.kind]?.field)).sort(deepest).forEach(one); mine(); over(); live.filter(laid).forEach(one); }
+  else if (front) { live.filter(i => i.behind && i.kind !== 'end').sort(deepest).forEach(one); ctx.save(); if (L.lut && gl.looksReady(L.lut)) { const [c, y] = sheet('lut', me); y.filter = flt || 'none'; y.drawImage(me.img, 0, 0); me = gl.look({ img: c, w: me.w, h: me.h }, L.lut, L.lutk ?? .8); } else if (flt) ctx.filter = flt; if (L.bars) { const b = W > H ? H * .11 : H * .09; ctx.beginPath(); ctx.rect(0, b, W, H - b * 2); ctx.clip(); } place(ctx, me, R, cl, z, fit, 1); ctx.restore(); over(); live.filter(laid).forEach(one); } else { live.filter(i => i.behind && !i.full && i.kind !== 'end').forEach(one); over(); }
+  live.filter(i => !i.full && !i.behind && i.kind !== 'end' && !late(i)).sort((a, b) => order(a) - order(b)).forEach(one);
   const s = p.subs, cap = s.on && caption(p, t, o.rev), build = s.mode === 'build';
-  if (cap && !solo && !live.some(i => i.kind === 'end')) { let st = s.cs || SUBS[s.style] || SUBS.plain, act = 0; if (cap.ws.some(w => w.k)) st = { ...st, hi: { c: st.box && /^#f/i.test(st.box[0]) ? '#c2280f' : (!st.act?.bg && st.act?.c) || '#ffd23f' } }; cap.ws.forEach((w, i) => { if (t >= w.a) act = i; });
+  if (cap && !solo && !live.some(i => i.kind === 'end')) { let st = s.cs || SUBS[s.style] || SUBS.plain, act = 0; if (cap.ws.some(w => w.k)) st = { ...st, hi: st.hi || { c: st.box && /^#f/i.test(st.box[0]) ? '#c2280f' : (!st.act?.bg && st.act?.c) || '#ffd23f' } }; cap.ws.forEach((w, i) => { if (t >= w.a) act = i; });
     const cy = s.y * H, cx = (s.x ?? .5) * W, v = st.pop ? .82 + .18 * back((t - cap.a) / .14) : 1, en = st.in ? clamp((t - cap.a) / .15) : 1; ctx.save(); ctx.translate(cx, cy); ctx.scale(v, v); ctx.translate(-cx, -cy);
     boxes.push({ id: 'subs', ...rich(ctx, cap.ws.map(w => { const q = w.t.replace(/\*/g, ''); return w.k && q ? `*${q}*` : q; }).join(' '), st, { cx, cy: cy + (st.in === 'rise' ? (1 - easeOut(en)) * 46 * u : 0), a: st.in ? en : 1, maxW: W * (W > H ? .7 : .84), k: u * (s.k || 1), px, active: cap.ws.length > 1 || st.act ? act : null, hi: s.color ? (st.act?.bg || st.box && /^#f/i.test(st.box[0]) ? s.color : lift(s.color)) : null, ...(build ? { show: i => t >= cap.ws[i]?.a ? clamp((t - cap.ws[i].a) / .12 + .35) : 0, rise: 1 } : {}) }) }); ctx.restore(); }
-  live.filter(i => i.kind === 'end').forEach(one);
+  live.filter(i => i.kind === 'end').forEach(one); live.filter(late).forEach(one);
+  if (apart && g.i && g.c.tr && POPIN[g.c.tr] && !o.nested) {      // from the finished picture of the photo before
+    const v = clamp((t - g.s) / POPIN[g.c.tr]); if (v < 1) { const key = [p.id, g.c.id, o.rev, ctx.canvas.width, ctx.canvas.height].join('|'); if (snapped.key !== key) { const c = snapped.c ||= mk(1, 1); if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; } const x = c.getContext('2d'); x.setTransform(base0); render(x, W, H, p, g.s - .001, src, { ...o, segs: sg, nested: 1 }); snapped.key = key; } popCut(ctx, g.c.tr, v, snapped.c, W, H, u, g.c.pop.g || '#e8552d', base0); }
+  }
   if (L.prog && D) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, H - 12 * u, W, 12 * u); ctx.fillStyle = L.progc || '#ffd23f'; ctx.fillRect(0, H - 12 * u, W * t / D, 12 * u); }
   ctx.restore(); return boxes;
 }
