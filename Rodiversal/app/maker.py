@@ -159,7 +159,7 @@ def speak(S, b, job):
         return S.myvoice().speak(S, b, job)
     voice = b.get("voice") if b.get("voice") in VOICES else "af_heart"
     speed = max(.7, min(1.4, float(b.get("speed") or 1)))
-    lines = [re.sub(r"\s+", " ", str(t).replace("*", "")).strip()[:1500] for t in (b.get("lines") or [])[:80]]
+    lines = [re.sub(r"\s+", " ", str(t).replace("*", "")).strip()[:1500] for t in (b.get("lines") or [])[:120]]
     if not lines or not all(lines):
         raise S.Oops("Every scene needs words to read out loud.")
     key = lambda t: hashlib.sha1(f"1|{voice}|{speed:.2f}|{t}".encode("utf8")).hexdigest()

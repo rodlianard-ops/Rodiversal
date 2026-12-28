@@ -72,10 +72,25 @@ class Bad(Exception):
     pass
 
 
+def reach(r, wait, back=None):
+    """Asks Rodiversal. This kind of error comes before it has heard the whole question, so asking again can't do anything twice."""
+    for k in range(3):
+        try:
+            return urllib.request.urlopen(r, timeout=wait)
+        except urllib.error.HTTPError:
+            raise
+        except urllib.error.URLError:
+            if k == 2 or wait < 10:
+                raise
+            time.sleep(1 + k)
+            if back:
+                back()
+
+
 def call(path, body=None, raw=None, wait=60):
     try:
         r = urllib.request.Request(URL + path, raw if raw is not None else None if body is None else json.dumps(body).encode())
-        with urllib.request.urlopen(r, timeout=wait) as f:
+        with reach(r, wait) as f:
             return json.load(f)
     except urllib.error.HTTPError as e:
         try:
@@ -156,7 +171,7 @@ def use(name, a):
         return text([{"id": p["id"], "name": p["name"], "shape": p.get("ratio"), "last_changed": time.strftime("%Y-%m-%d %H:%M", time.localtime(p["saved"]))} for p in call("projects")[:60]])
     if name == "list_files":
         q = [w for w in str(a.get("search") or "").lower().split() if w]
-        l = [x for x in call("assets") if x["kind"] in ("video", "image", "audio") and not x.get("tts") and (not a.get("kind") or x["kind"] == a["kind"]) and (not a.get("brand") or x.get("brand") == a["brand"])]
+        l = [x for x in call("assets") if x["kind"] in ("video", "image", "audio") and not x.get("tts") and not x.get("story") and (not a.get("kind") or x["kind"] == a["kind"]) and (not a.get("brand") or x.get("brand") == a["brand"])]
         l = [x for x in l if all(w in f"{x['name']} {x.get('group') or ''} {x.get('topic') or ''} {x.get('raw') or ''}".lower() for w in q)]
         l.sort(key=lambda x: -(x.get("added") or 0))
         return text({"found": len(l), "files": [brief(x) for x in l[:60]]})
@@ -176,7 +191,7 @@ def use(name, a):
                 raise Bad(f"{f.name} isn't a photo, video or sound.")
             with open(f, "rb") as h:
                 r = urllib.request.Request(URL + "upload?tag=extra&name=" + quote(f.name), h, {"Content-Length": str(f.stat().st_size)})
-                with urllib.request.urlopen(r, timeout=900) as u:
+                with reach(r, 900, lambda: h.seek(0)) as u:
                     j = json.load(u)
             while True:
                 s = call("job/" + j["id"])

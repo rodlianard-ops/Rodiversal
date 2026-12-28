@@ -12,7 +12,7 @@ A photo and video editor that runs on your own Windows computer. You can use it 
 
 ## What it is for
 
-Make whole videos and pictures from one idea, edit videos and photos, design posts and flyers, and keep the files of every brand in one place. The [full list of features](#features) is further down.
+Make whole videos, cartoon stories and pictures from one idea, edit videos and photos, design posts and flyers, and keep the files of every brand in one place. The [full list of features](#features) is further down.
 
 Your projects stay on your computer. Some tools use the internet: Claude or ChatGPT for the AI edits, and Pexels, Pixabay, Wikimedia Commons and Openverse for the free library.
 
@@ -48,6 +48,19 @@ Your own photos stay as they are. Everything else is drawn.
 The voice is made on your own computer, so your recording never leaves it. A minute of speech takes about five minutes to make. Only use the voice of someone who said yes.
 
 Not sure what a switch or a style does? Rest your mouse on the **i**, or on the style, to see what it is good for.
+
+## Make a full story of 5 or 10 minutes
+
+On the home page, open **Stories** and click **New story**.
+
+1. **Characters:** describe somebody, upload a picture, or press **Surprise me**. You can also skip this.
+2. **Idea:** type or say your idea. One sentence is enough. Pick 5 or 10 minutes, how many parts you want later, and the voice. Then click **Write my script**.
+3. **Script:** read it, and click on any line to change it.
+4. **Video:** click **Make my video**. Every scene is drawn and checked one by one, so a story of 5 minutes takes several hours. Leave the computer and Rodiversal on. You can stop at any time, and finished scenes stay.
+5. **Parts:** cut the full video into parts. Each one stops at its strongest moment and asks people to follow for the next part.
+6. **Save:** the page shows the best size for each place: wide for YouTube, tall for Facebook, TikTok, Reels and Shorts. The wide video takes about 15 minutes more the first time.
+
+Every story has its own folder, and its characters look the same from the first scene to the last. It uses your own Claude or ChatGPT plan.
 
 ## Set it up on your computer
 
@@ -170,6 +183,21 @@ Type or speak one idea and get a whole video back. Claude or ChatGPT writes the 
 - **No account connected?** It tells you before anything starts, with a button to Settings.
 - The result is a normal project, so you can still change everything.
 
+### Full stories (new in 1.7)
+
+Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into parts for TikTok, Reels and Shorts.
+
+- **Its own window and folder for every story,** with all of its characters, places, scenes and videos in one place.
+- **Characters:** upload a picture, describe somebody, or let Rodiversal make them up. Up to 12 people in one story, and they look the same from the first scene to the last.
+- **The script is written for you,** scene by scene. Change every line, every scene and every character, or say what you want different.
+- **A storyteller with feeling:** excited, scared, angry, sad, whispering and more, 21 feelings in all, in a ready-made Tagalog voice or in your own voice.
+- **Timelines:** see the whole story and every part on a timeline, on its page and in the editor. One click takes you from one to the other.
+- **The best size for each place:** Rodiversal tells you what is best for YouTube, TikTok, Reels, Shorts and posts, and saves it that way. For YouTube, your whole story is drawn once more in a wide picture, without using your plan.
+- **Another voice later:** pick another storyteller for a finished story, and the pictures stay. They follow the new voice, and the parts are cut again by themselves.
+- **Parts with a cliffhanger:** one button cuts the full video into parts that stop at the most exciting moment, each with a card like "Follow for Part 2". Every part is a normal project, so you can edit it again.
+- **Titles, captions and hashtags** for every part and for the full story are written too.
+- **Quality first:** every scene is drawn, looked at and made better, so a 5 minute story takes several hours. If your plan reaches its limit, it waits and goes on by itself.
+
 ### Let AI do the work
 
 - **Topic to video:** get a script you can change first, read by a free English or Tagalog voice, by your own copied voice, or recorded by you.
@@ -195,7 +223,7 @@ Type or speak one idea and get a whole video back. Claude or ChatGPT writes the 
 - **Background:** blur it, or change it to a color or a picture. Green screen works too.
 - **Color:** 12 looks, your own `.cube` looks, and sliders for each clip.
 - **Sound:** cut to the beat, clean a voice, record your own, add music that gets quieter when someone talks, and free sound effects.
-- **Save:** MP4 in up to four shapes at once: tall, 4:5, square and wide. A check before saving points out problems.
+- **Save:** pick where you post it, such as YouTube, TikTok, Reels or Shorts, and every file gets the size that is best there. A check before saving points out problems.
 
 ### Edit photos and make designs
 

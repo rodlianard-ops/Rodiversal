@@ -76,9 +76,17 @@ function btns() { $('#undo').disabled = hi < 1; $('#redo').disabled = hi >= hist
 async function open(id) {
   stop(); try { P = typeof id === 'string' ? await api('project/' + id) : id; } catch (e) { fail(e); setTimeout(() => { location.href = '/'; }, 1800); return; }
   P.plan = { ...planNew(), ...P.plan }; hist = [JSON.stringify(P)]; hi = 0; sel = wsel = null; chat = []; T = 0; tab = P.clips.length ? 'style' : 'media'; 
-  $('#pname').value = P.name; touch(); ratio(); fitZoom(); timeline(); panel(); btns(); history.replaceState(null, '', '/video/#' + P.id);
+  $('#pname').value = P.name; touch(); storyBar(); ratio(); fitZoom(); timeline(); panel(); btns(); history.replaceState(null, '', '/video/#' + P.id); if (P.story && !P.kept && !robotic) storyOf(P.id);
 }
-async function home() { stop(); if (P) await save(); location.href = '/'; }
+/** A story has several timelines: the whole one, the wide one for YouTube, and one for every part. They stand as tabs above the timeline. */
+let ST = null; async function storyOf(id) { const s = await api('stories?id=' + P.story).catch(() => null); if (P?.id !== id) return; ST = s?.story || null; storyBar(); timeline(); }
+function storyBar() {
+  const e = $('#stb'), l = ST && P?.story === ST.id && !P.kept ? [[ST.project, 'Whole story'], [ST.wide?.project, 'Wide, for YouTube'], ...ST.pieces.map((q, k) => [q.project, `Part ${k + 1}`])].filter(q => q[0]) : []; e.hidden = l.length < 2;
+  if (!e.hidden) e.innerHTML = `<span>Timeline</span>${l.map(([i, n]) => `<button role="tab" data-act="tlgo" data-id="${i}" aria-selected="${i === P.id}" class="${i === P.id ? 'on' : ''}">${n}</button>`).join('')}<i></i><button data-act="home">Back to the story</button>`;
+}
+/** Where each part stands in the whole story. */
+const storyParts = () => !ST || P.story !== ST.id || P.id !== ST.project && P.id !== ST.wide?.project ? [] : ST.pieces.map((q, k) => { const a = SG.find(g => g.c.scene === q.from), b = SG.findLast(g => g.c.scene === q.to); return a && b && b.e > a.s ? { id: q.project, n: k + 1, s: a.s, e: b.e, t: ST.script.parts.length === ST.pieces.length ? ST.script.parts[k].title : '' } : null; }).filter(Boolean);
+async function home() { stop(); if (P) await save(); location.href = P?.story && !P.kept ? '/stories/#' + P.story : '/'; }
 
 // ---------- editing ----------
 const tail = (c, m) => c.vo ? { vin: (c.vin || 0) + (m - c.in) / (c.speed || 1) } : {};   // narration goes on where a clip is cut
@@ -155,7 +163,7 @@ function sync() {
   }
   const va = g && A[g.c.vo]; if (va) { const v = el(va, 'vo'), w = (g.c.vin || 0) + T - g.s; use.add(v); v.volume = hush ? 0 : clamp(g.c.vv ?? 1, 0, 1); if (w >= va.dur - .02) { if (!v.paused) v.pause(); } else if (playing) { if (v.paused) { v.currentTime = w; v.play().catch(() => stop()); } else if (Math.abs(v.currentTime - w) > .15) v.currentTime = w; } const nv = A[SG[g.i + 1]?.c.vo]; if (nv) el(nv, 'vo'); }
   for (const i of P.items) { const a = A[i.asset]; if (!a || a.kind === 'image') continue; const on = T >= i.s && T < i.s + i.d; if (!on && !els[a.id + i.id]) continue; const v = el(a, i.id); v.muted = i.kind !== 'sfx'; v.volume = clamp(i.vol ?? .8, 0, 1); if (!on) continue; use.add(v); const w = (T - i.s + (i.in || 0)) % Math.max(.1, a.dur); if (playing) { if (Math.abs(v.currentTime - w) > .25) v.currentTime = w; if (v.paused) v.play().catch(() => {}); } else if (i.kind !== 'sfx') seek(v, w); }
-  const m = P.music, ma = m && A[m.asset]; if (ma) { const v = el(ma, 'music'), w = (T + (m.start || 0)) % ma.dur; let duck = 1; if (m.duck && g) { const q = pk[g.c.vo || g.c.asset]; q?.then?.(b => { pk[g.c.asset].b = b; }); const b = q?.b; if (b && b[Math.floor((g.c.vo ? (g.c.vin || 0) + T - g.s : g.c.in + (T - g.s) * g.c.speed) * 50)] > 130) duck = .4; } const tv = hush ? 0 : clamp(m.vol * duck, 0, 1); v.volume += (tv - v.volume) * .12; use.add(v); if (playing) { if (Math.abs(v.currentTime - w) > .3) v.currentTime = w; if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); }
+  const m = P.music, ma = m && A[m.asset]; if (ma) { const v = el(ma, 'music'), w = (T + (m.start || 0)) % ma.dur; let duck = 1; if (m.duck && g) { const q = pk[g.c.vo || g.c.asset]; if (q && !q.b) q.then(b => { q.b = b; }); const b = q?.b; if (b && b[Math.floor((g.c.vo ? (g.c.vin || 0) + T - g.s : g.c.in + (T - g.s) * g.c.speed) * 50)] > 130) duck = .4; } const tv = hush ? 0 : clamp(m.vol * duck, 0, 1); v.volume += (tv - v.volume) * .12; use.add(v); if (playing) { if (Math.abs(v.currentTime - w) > .3) v.currentTime = w; if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); }
   for (const v of Object.values(els)) if ((!use.has(v) || !playing) && !v.paused) v.pause();
 }
 function tick(now) {
@@ -201,7 +209,7 @@ function timeline() {
   const lanes = [], sorted = [...P.items].sort((a, b) => a.s - b.s); for (const i of sorted) { let l = lanes.find(l => l.at(-1).s + l.at(-1).d <= i.s + .01); if (!l) lanes.push(l = []); l.push(i); }
   const B = (cls, id, s, d, inner, h, x = '') => `<div class="b ${cls}${sel === id ? ' sel' : ''}" data-b="${id}" style="left:${s * pps}px;width:${Math.max(3, d * pps - 1)}px;${x}">${inner}${h ? '<u data-h="l"></u><u data-h="r"></u>' : ''}</div>`;
   const nm = i => i.kind === 'media' || i.kind === 'sfx' ? A[i.asset]?.name || 'Media' : i.kind === 'band' ? 'Photo row' : GFX[i.kind]?.cam ? GFX[i.kind].n : (i.text || '').split('\n')[0] || GFX[i.kind].n;
-  $('#tlin').innerHTML = `<div id="ruler">${tick.join('')}${(P.notes || []).map((n, i) => n.done ? '' : `<b class="pin" data-note="${i}" style="left:${n.t * pps}px" title="${esc(n.text)}"></b>`).join('')}</div>${lanes.map(l => `<div class="row" style="height:28px">${l.map(i => B('it', i.id, i.s, i.d, esc(nm(i)), 1, i.kind === 'sfx' ? 'background:var(--mus)' : '')).join('')}</div>`).join('')}
+  $('#tlin').innerHTML = `<div id="ruler">${tick.join('')}${(P.notes || []).map((n, i) => n.done ? '' : `<b class="pin" data-note="${i}" style="left:${n.t * pps}px" title="${esc(n.text)}"></b>`).join('')}</div>${(l => l.length ? `<div class="row pts">${l.map(q => `<div class="b" data-part="${q.id}" title="Open the timeline of part ${q.n}" style="left:${q.s * pps}px;width:${Math.max(3, (q.e - q.s) * pps - 2)}px">Part ${q.n}${q.t ? ': ' + esc(q.t) : ''}</div>`).join('')}</div>` : '')(storyParts())}${lanes.map(l => `<div class="row" style="height:28px">${l.map(i => B('it', i.id, i.s, i.d, esc(nm(i)), 1, i.kind === 'sfx' ? 'background:var(--mus)' : '')).join('')}</div>`).join('')}
   <div class="row" style="height:64px">${SG.map(g => { const a = A[g.c.asset], z = pps / g.c.speed; return B('cl', g.c.id, g.s, g.e - g.s, `<canvas data-w="${g.c.id}"></canvas>${(g.e - g.s) * pps > 60 ? `<em>${g.c.speed !== 1 ? g.c.speed + 'x ' : ''}${esc((g.c.say || a?.name || (g.c.art ? 'Background' : 'Missing file')).slice(0, 40))}</em>` : ''}`, 1); }).join('')}</div>
   ${P.subs.on && Object.keys(P.words).length ? `<div class="row" style="height:24px">${groups(wordList(), pps > 45 ? P.subs.mode : 'line').map(g => `<div class="b sb" data-seek="${g.a}" style="left:${g.a * pps}px;width:${Math.max(3, (Math.min(g.b, D) - g.a) * pps - 1)}px">${esc(g.ws.map(x => x.t).join(' '))}</div>`).join('')}</div>` : ''}
   ${P.music ? `<div class="row" style="height:28px">${B('mu', 'music', 0, D, (P.music.beats || []).map(b => b - (P.music.start || 0)).filter(b => b >= 0 && b < D).map(b => `<i class="bt1" style="left:${b * pps}px"></i>`).join('') + esc(A[P.music.asset]?.name || 'Music'))}</div>` : ''}<div id="ph"></div>`;
@@ -218,7 +226,7 @@ function head() { const p = $('#ph'); if (!p) return; p.style.transform = `trans
 let raf; const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { touch(); timeline(); }); };
 const snap = (v, self) => { const c = [0, T, ...SG.flatMap(g => [g.s, g.e]), ...P.items.filter(i => i.id !== self).flatMap(i => [i.s, i.s + i.d]), ...(P.music?.beats || []).map(b => b - (P.music.start || 0))], n = c.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a, 1e9); return Math.abs(n - v) * pps < 8 ? n : v; };
 $('#tl').onpointerdown = e => {
-  if (!P) return; const nt = e.target.dataset.note; if (nt != null) { e.preventDefault(); return void acts.editnote(nt); } const bx = e.target.closest('.b'), x0 = $('#tlin').getBoundingClientRect().left + 16;
+  if (!P) return; const pt = e.target.closest('[data-part]'); if (pt) { e.preventDefault(); return void acts.tlgo(pt.dataset.part); } const nt = e.target.dataset.note; if (nt != null) { e.preventDefault(); return void acts.editnote(nt); } const bx = e.target.closest('.b'), x0 = $('#tlin').getBoundingClientRect().left + 16;
   if (!bx || bx.dataset.seek) { if (e.clientY > $('#tl').getBoundingClientRect().top + $('#tl').clientHeight) return; if (bx) return go(+bx.dataset.seek + .01); stop(); const m = v => go((v - $('#tlin').getBoundingClientRect().left - 16) / pps); m(e.clientX); if (sel) { sel = null; panel(); timeline(); } return drag(e, (a, b, v) => m(v.clientX)); }
   const id = bx.dataset.b, h = e.target.dataset.h; stop(); sel = id; if (id === 'music') tab = 'sound'; panel(); timeline(); dirty = true; const c = clipOf(id), i = itemOf(id); if (!c && !i) return; let mv = false;
   if (c && h) { const a = A[c.asset], o = { ...c }, max = c.img || !a ? 600 : a.dur; return drag(e, dx => { mv = true; const d = dx / pps * c.speed; if (h === 'l' && !c.img) c.in = clamp(o.in + d, 0, c.out - .1); else if (h === 'l') c.out = clamp(o.out - d, .3, max); if (h === 'l' && c.vo) c.vin = Math.max(0, (o.vin || 0) + (c.img ? o.out - c.out : (c.in - o.in) / c.speed)); if (h === 'l') ; else c.out = clamp(o.out + d, c.in + .1, max); soon(); }, () => mv && commit()); }
@@ -238,7 +246,7 @@ function get(b) { const [a, c] = b.split('.'); return c ? root(a)?.[c] : P[a]; }
 function put(b, v) { if (b === 'look.trans') for (const c of P.clips) delete c.tr; const [a, c] = b.split('.'); if (c) root(a)[c] = v; else P[a] = v; }
 const COL = (l, b, d) => `<label class="f w"><span>${l}</span><span style="display:flex;gap:8px"><input type="color" id="k-${b.replace('.', '-')}" data-bind="${b}" value="${esc(get(b) || d)}">${b.startsWith('sel') ? '' : `<button data-act="clr" data-id="${b}">Style's own</button>`}</span></label>`;
 const NOTE = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
-const lib = f => Object.values(A).filter(a => !a.tts && !a.shelf && f(a)).sort((a, b) => b.added - a.added);
+const lib = f => Object.values(A).filter(a => !a.tts && !a.shelf && (!a.story || a.story === P?.story) && f(a)).sort((a, b) => b.added - a.added);
 const acard = (a, act, n = '') => `<button class="card" data-act="${act}" data-id="${a.id}" title="${esc(a.name)}">${a.kind === 'audio' ? `<div class="snd">${NOTE}</div>` : `<img src="/media/${a.id}/thumb.jpg" alt="">`}<span>${esc(a.name)}<small>${n || (a.dur ? fmt(a.dur) : 'Photo')}</small></span></button>`;
 const LANG = { '': 'Detect it for me', en: 'English', tl: 'Tagalog / Taglish', es: 'Spanish', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', hi: 'Hindi', id: 'Indonesian', pt: 'Portuguese', fr: 'French', de: 'German', ar: 'Arabic' }, MODEL = { base: 'Quick, less accurate', small: 'Good (first use downloads 480 MB)', medium: 'Better, slow (1.5 GB)', 'large-v3-turbo': 'Best (1.6 GB)' };
 
@@ -759,20 +767,30 @@ async function makeCover() {
 let stopX = false;
 function exportUI() {
   stop(); const n = P.hooks.length, miss = P.clips.filter(c => (c.asset && !A[c.asset]) || (c.vo && !A[c.vo])).length, sm = P.hook.sample && P.hook.text.trim(), ex = P.items.filter(i => i.auto && GFX[i.kind] && i.text && i.text === exText(i.kind));
-  dlg(`<h2>Save video</h2>${miss ? '<p>Some clips are missing their file. Delete them first.</p>' : ''}${ex.length ? `<p>Some graphics still have example text: ${ex.map(i => `"${esc(i.text.split('\n')[0])}"`).join(', ')}. Click them to write your own, or delete them.</p>` : ''}${sm ? `<p>The title is still the example text: "${esc(P.hook.text.replace(/\*/g, ''))}".</p><div class="r"><button data-act="gohook">Change the title</button><button data-act="notitle">Save without a title</button></div>` : `<p>${fmt(total(P))} long, ${RATIOS[P.ratio].join(' x ')}, MP4.</p>`}${n ? `<label class="ck"><input type="checkbox" id="xall" ${P.hx ? '' : 'checked'}><span>Make one video for each hook (${n + (sm || !P.hook.text.trim() ? 0 : 1)} videos)</span></label>` : ''}${miss ? '' : `<h3>Other shapes too</h3>${Object.entries({ '9:16': 'Tall 9:16 for TikTok, Reels and Shorts', '4:5': '4:5 for Facebook and Instagram posts', '1:1': 'Square 1:1', '16:9': 'Wide 16:9 for YouTube' }).filter(([r]) => r !== P.ratio).map(([r, n]) => `<label class="ck"><input type="checkbox" data-xr="${r}"><span>${n}</span></label>`).join('')}`}<div class="r"><button class="go" data-act="doexport" ${miss ? 'disabled' : ''}>${sm ? 'Save with this title' : 'Save'}</button><button data-act="review">Check it first</button><button data-act="close">Not yet</button></div>`);
+  dlg(`<h2>Save video</h2>${miss ? '<p>Some clips are missing their file. Delete them first.</p>' : ''}${ex.length ? `<p>Some graphics still have example text: ${ex.map(i => `"${esc(i.text.split('\n')[0])}"`).join(', ')}. Click them to write your own, or delete them.</p>` : ''}${sm ? `<p>The title is still the example text: "${esc(P.hook.text.replace(/\*/g, ''))}".</p><div class="r"><button data-act="gohook">Change the title</button><button data-act="notitle">Save without a title</button></div>` : `<p>${fmt(total(P))} long. One file for each size.</p>`}${n ? `<label class="ck"><input type="checkbox" id="xall" ${P.hx ? '' : 'checked'}><span>Make one video for each hook (${n + (sm || !P.hook.text.trim() ? 0 : 1)} videos)</span></label>` : ''}${miss ? '' : places()}<div class="r"><button class="go" data-act="doexport" ${miss ? 'disabled' : ''}>${sm ? 'Save with this title' : 'Save'}</button><button data-act="review">Check it first</button><button data-act="close">Not yet</button></div>`);
+}
+acts.tlgo = async id => { if (!id || id === P?.id || busy || thinking || running) return; stop(); await save(); await open(id); };
+acts.towide = async () => { try { stop(); await save(); await api('stories', { do: 'save', id: P.story, what: 'wide' }); location.href = `/stories/#${P.story}/video`; } catch (e) { fail(e); } };
+/** Where people post, and what is best there. The first shape of a video is drawn as it is, the others are fitted. */
+const PLACES = { yt: ['16:9', 'YouTube', 'Fills a computer screen and a TV.'], tt: ['9:16', 'TikTok', 'Fills the whole phone.'], rl: ['9:16', 'Facebook and Instagram Reels', 'Fills the whole phone.'], sh: ['9:16', 'YouTube Shorts', 'Fills the whole phone. A Short can be up to 3 minutes long.'], fd: ['4:5', 'Facebook and Instagram posts', 'Takes more room between other posts than a wide video.'], sq: ['1:1', 'Square', 'Looks the same on a phone and on a computer.'] };
+const px = r => `${RATIOS[r].join(' x ')}, ${r === '16:9' ? 'wide' : r === '1:1' ? 'square' : 'tall'}`, ownStory = () => ST && P.story === ST.id && !P.kept ? ST : null;
+function places() {
+  const s = ownStory(), part = s?.pieces.some(q => q.project === P.id), [w0, h0] = RATIOS[P.ratio]; return `<h3>Where will you post it?</h3><div class="plcs">${Object.entries(PLACES).filter(([k]) => !(k === 'yt' && part) && (k === 'yt' || !s || s.wide?.project !== P.id)).map(([k, [r, n, why]]) => {
+    const long = k === 'sh' && total(P) > 180.5, wide = k === 'yt' && s && P.ratio !== '16:9', no = long || wide && !s.wide?.ready, q = RATIOS[r][0] / RATIOS[r][1] / (w0 / h0), on = r === P.ratio && !no;
+    return `<label class="plc ${no ? 'no' : ''}"><input type="checkbox" data-pl="${k}" ${on ? 'checked' : ''} ${no ? 'disabled' : ''}><b>${n}</b><span class="px">${px(r)}</span><small>${long ? `Too long: this video has ${fmt(total(P)).replace(/\.\d$/, '')} minutes, and a Short can have 3.${s ? ' Use the parts.' : ''}` : wide ? s.wide?.ready ? 'The whole story, drawn for this shape.' : 'The scenes of your story can be drawn once more in this shape. That takes a while, and no plan is used.' : r !== P.ratio && Math.min(q, 1 / q) < .62 ? 'Only the middle of your video fits in this shape. Look at it first, with the buttons at the top.' : why}${wide && !s.wide?.ready ? '<br><button type="button" data-act="towide">Draw it wide and save it</button>' : ''}</small></label>`; }).join('')}</div>`;
 }
 acts.notitle = () => { P.hook.text = ''; delete P.hook.sample; commit(); exportUI(); };
 async function exportAll() {
-  const list = $('#xall')?.checked ? [...(P.hook.sample ? [] : [P.hook.text]), ...P.hooks].filter(s => s.trim()) : [P.hook.text], shapes = [P.ratio, ...[...document.querySelectorAll('[data-xr]:checked')].map(x => x.dataset.xr)], todo = shapes.flatMap(r => list.map((h, i) => ({ h, i, r }))); busy = true; stopX = false; await save();
+  const list = $('#xall')?.checked ? [...(P.hook.sample ? [] : [P.hook.text]), ...P.hooks].filter(s => s.trim()) : [P.hook.text], shapes = [...new Set([...document.querySelectorAll('[data-pl]:checked')].map(x => PLACES[x.dataset.pl][0]))].sort((a, b) => (b === P.ratio) - (a === P.ratio)); if (!shapes.length) return toast('Tick where you want to post it first.'); const wideId = ownStory() && P.ratio !== '16:9' && ST.wide?.ready ? ST.wide.project : '', best = {}, todo = shapes.flatMap(r => list.map((h, i) => ({ h, i, r }))); busy = true; stopX = false; await save();
   dlg(`<h2>Saving</h2><p id="xs">Getting ready</p><progress id="xp" max="1" value="0"></progress><div class="r"><button data-act="cancelx">Stop</button></div>`); $('#dlg').oncancel = e => e.preventDefault(); const done = [];
   try {
-    for (let i = 0; i < todo.length; i++) { const p = copy(P), q = todo[i]; p.hook.text = q.h; p.ratio = q.r; if (list.length > 1) p.name = `${P.name} - hook ${q.i + 1}`; if (q.r !== P.ratio) p.name += ' ' + q.r.replace(':', 'x'); done.push(await exportOne(p, (m, v) => { $('#xs').textContent = (todo.length > 1 ? `Video ${i + 1} of ${todo.length}. ` : '') + m; $('#xp').value = (i + v) / todo.length; })); }
-    busy = false; lastSaved = done[0]; dlg(`<h2>${done.length > 1 ? `${done.length} videos saved` : 'Video saved'}</h2><video controls src="/finished/${encodeURIComponent(done[0])}"></video><p style="margin-top:10px">${done.map(esc).join('<br>')}</p><p>Saved in your Downloads folder.</p>${creditBox()}<div class="r"><button class="go" data-act="folder">Open file location</button><button data-act="close">Back to editing</button></div>`);
+    for (let i = 0; i < todo.length; i++) { const q = todo[i], other = q.r === '16:9' && wideId, p = other ? await api('project/' + wideId) : copy(P); if (!other) { p.hook.text = q.h; p.ratio = q.r; if (list.length > 1) p.name = `${P.name} - hook ${q.i + 1}`; if (q.r !== P.ratio) p.name += ' - ' + { '16:9': 'YouTube', '9:16': 'TikTok and Reels', '4:5': 'Post', '1:1': 'Square' }[q.r]; } done.push(await exportOne(p, (m, v) => { $('#xs').textContent = (todo.length > 1 ? `Video ${i + 1} of ${todo.length}. ` : '') + m; $('#xp').value = (i + v) / todo.length; })); best[done.at(-1)] = `${px(q.r)}. Best for ${Object.values(PLACES).filter(z => z[0] === q.r && !(z === PLACES.sh && total(p) > 180.5)).map(z => z[1]).join(', ')}`; }
+    busy = false; lastSaved = done[0]; dlg(`<h2>${done.length > 1 ? `${done.length} videos saved` : 'Video saved'}</h2><video controls src="/finished/${encodeURIComponent(done[0])}"></video><p style="margin-top:10px">${done.map(f => `<b>${esc(f)}</b><br>${best[f]}`).join('<br>')}</p><p>Saved in your Downloads folder.</p>${creditBox()}<div class="r"><button class="go" data-act="folder">Open file location</button><button data-act="close">Back to editing</button></div>`);
   } catch (e) { busy = false; $('#dlg').close(); if (e.message === 'stopped') toast(done.length ? `Stopped. ${done.length} finished.` : 'Stopped. Nothing was saved.'); else fail(e); } finally { busy = false; $('#dlg').oncancel = null; dirty = true; }
 }
 async function exportOne(p, note, soft) {
   const MB = await import('./mediabunny.min.mjs'), [W, H] = RATIOS[p.ratio], D = total(p), N = Math.max(1, Math.round(D * 30)), sg = segs(p), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { alpha: false }); await fonts(); if (p.look.lut && A[p.look.lut]) await gl.loadLook(p.look.lut); if (usesPerson(p)) { note('Getting the person finder ready', 0); await fx.load(); }
-  const cfg = { codec: W * H > 1080 * 1920 ? 'avc1.640032' : 'avc1.640028', width: W, height: H, bitrate: 12e6, framerate: 30, avc: { format: 'annexb' }, latencyMode: soft === 'rt' ? 'realtime' : 'quality' }, hw = soft !== 'jpg' && self.VideoEncoder && (await VideoEncoder.isConfigSupported(cfg).catch(() => ({}))).supported;
+  const cfg = { codec: W * H > 1080 * 1920 ? 'avc1.640032' : 'avc1.640028', width: W, height: H, bitrate: D > 180 ? 8e6 : 12e6, framerate: 30, avc: { format: 'annexb' }, latencyMode: soft === 'rt' ? 'realtime' : 'quality' }, hw = soft !== 'jpg' && self.VideoEncoder && (await VideoEncoder.isConfigSupported(cfg).catch(() => ({}))).supported;
   const { id } = await api('export/start', { codec: hw ? 'h264' : 'mjpeg' }), open = []; let buf = [], size = 0, err = null, lastTs = -1, bframes = false, enc;
   const flush = async () => { const b = new Blob(buf); buf = []; size = 0; if (b.size) await api('export/chunk?id=' + id, b); };
   try {
@@ -1013,6 +1031,17 @@ Object.assign(acts, {
   mkscene: once(async () => { if (sceneOpt.q.trim().length < 4) return toast('Say what the scene should show first.'); const o = { ...sceneOpt, at: sceneOpt.where === 'over' ? T : null }, pid = P.id; await makeScene(o); toast(P?.id === pid ? 'Your scene is in the video. It is also in Media.' : 'Your scene is in Media.'); }),
 });
 
+// ---------- long stories, from the Stories page ----------
+/** One scene of a story as a clip: its film, its voice, and exactly as long as the voice needs. */
+function storyClip(s, i, last) {
+  const V = A[s.vo], F = A[s.film] || A[s.like], L = V.dur + (last ? .9 : .22), C = colorsOf(P.plan).pal; P.words[V.id] = V.words || [];
+  return { id: uid(), asset: F?.id || null, in: 0, out: F ? Math.min(L, F.dur) : L, speed: F && F.dur < L ? F.dur / L : 1, vol: 0, zoom: 1, scene: s.scene, say: s.say.slice(0, 60), vo: V.id, vin: 0, vv: 1, ...(F ? {} : { img: 1, art: 'blobs', pal: i % 2 ? [C[0], C[2], C[1]] : C }) };
+}
+/** The sounds of a scene, each on the word it belongs to, and never two at once. */
+function storySounds(s, at, D) {
+  for (const q of arrOf(s.sounds)) { const S = lib(a => a.pack === q.sound)[0]; if (!S) continue; const t = Math.max(0, at + clamp(+q.at || 0, 0, Math.max(0, D - .1)) - (q.sound === 'Riser' ? S.dur : q.sound === 'Whoosh' ? .2 : 0)); if (P.items.some(i => i.kind === 'sfx' && Math.abs(i.s - t) < .45)) continue; P.items.push({ id: uid(), kind: 'sfx', asset: S.id, s: t, d: S.dur, scene: s.scene, vol: ({ Riser: .28, Boom: .5, Typing: .3 })[q.sound] ?? .4 }); }
+}
+
 // ---------- edits from a Claude chat ----------
 const plainState = () => { const f = facts(), l = openNotes(); return { project: P.id, link: `${location.origin}/video/#${P.id}`, ...f, comments: l.map(n => ({ number: n.n, at: +n.t.toFixed(2), comment: n.text })) }; }, before = {};
 const BOT = {
@@ -1038,6 +1067,50 @@ const BOT = {
     }
     if (lost.length) edit({ graphics: lost }, false); if (on.subs === false) P.subs.on = 0; if (on.bar === false) P.look.prog = 0; touch(); commit(); await kept(); return { seconds: +total(P).toFixed(1) };
   },
+  /** A long story: all its scenes as one video. When the video is there already, only what is new goes in, so everything the person changed in it stays. */
+  story: async c => {
+    const l = arrOf(c.scenes).filter(s => A[s.vo] && s.say), last = l.at(-1)?.scene; if (!l.length) throw Error('This story has no voice yet.'); if (!lib(a => a.pack).length) await getSounds();
+    if (!c.project) {
+      await blank(c); const [W, H] = RATIOS[P.ratio], tall = H > W * 1.1, hex = arrOf(c.hex); Object.assign(P, { story: c.story, clips: [], items: [], words: {}, hooks: [], made: 1, caption: String(c.caption || '').slice(0, 3000), plan: { ...planNew(), title: P.name, voice: String(c.voice || ''), lang: String(c.lang || ''), ...(hex.length === 4 ? { hex } : {}) } });
+      P.hook.text = ''; delete P.hook.sample; P.hook.style = 'bold'; P.hook.anim = 'words'; ownStyle('h'); Object.assign(P.look, { zoom: 'none', trans: 'none', prog: 0 }); Object.assign(P.subs, { on: c.on === false ? 0 : 1, mode: 'phrase', y: tall ? .74 : .87, k: tall ? 1 : .8 }); if (Object.hasOwn(SUBS, c.subs ?? '-')) P.subs.style = c.subs; if (hex.length === 4) P.subs.color = P.subs.style === 'boxword' ? hex[1] : hex[3]; ownStyle('s');
+      if (A[c.music]?.kind === 'audio') P.music = { asset: c.music, vol: .22, duck: 1, start: 0 };
+      l.forEach((s, i) => { const at = total(P), k = storyClip(s, i, s.scene === last); if (i && Object.hasOwn(TRANS, s.cut ?? '-') && s.cut !== 'none') k.tr = s.cut; P.clips.push(k); storySounds(s, at, len(k)); });
+    } else for (const [i, s] of l.entries()) {
+      touch(); const g = SG.filter(x => x.c.scene === s.scene), k = g[0]?.c, F = A[s.film] || A[s.like]; if (!k) continue;      // the person took this scene out, so it stays out
+      if (!g.some(x => x.c.vo === s.vo)) {      // other words, so another voice and another length. What comes after moves along
+        const at = g[0].s, D = g.at(-1).e - at, n = { ...storyClip(s, i, s.scene === last), id: k.id, ...(k.tr ? { tr: k.tr } : {}) }, L = len(n), gone = new Set(g.map(x => x.c)); P.clips.splice(P.clips.indexOf(k), 0, n); P.clips = P.clips.filter(x => !gone.has(x)); P.items = P.items.filter(x => x.kind !== 'sfx' || x.scene !== s.scene);
+        const on = v => v >= at + D - .01 ? v + L - D : v > at + L ? at + Math.max(0, L - .5) : v; for (const x of P.items) if (!x.all) x.s = on(x.s); for (const x of P.notes || []) x.t = on(x.t); if (P.hook.s) P.hook.s = on(P.hook.s); storySounds(s, at, L);
+      } else if (F && s.film !== s.was) for (const { c: x } of g) if (!A[x.asset] || A[x.asset].story === c.story) { delete x.img; delete x.art; delete x.pal; const q = x.out > F.dur ? F.dur / x.out : 1; Object.assign(x, { asset: F.id, in: x.in * q, out: x.out * q, speed: (x.speed || 1) * q, vol: 0 }); }
+    }
+    touch(); const D = total(P); P.items = P.items.filter(i => i.kind !== 'sfx' || i.s < D - .1); for (const i of P.items) if (i.kind === 'sfx') i.d = Math.min(i.d, D - i.s); touch(); commit(); await kept(); return { id: P.id, seconds: +D.toFixed(1), clips: P.clips.length };
+  },
+  /** The whole story for a wide screen: a copy of it with everything the person did, and every scene in the other shape. */
+  wide: async c => {
+    const f = c.films || {}, p = { ...copy(P), id: uid(), name: String(c.name || P.name).slice(0, 60), ratio: '16:9' }; delete p.kept; let n = 0;
+    for (const k of p.clips) { const F = A[f[k.asset]]; if (!F) continue; const q = k.out > F.dur ? F.dur / k.out : 1; Object.assign(k, { asset: F.id, in: k.in * q, out: k.out * q, speed: (k.speed || 1) * q }); n++; }
+    if (Math.abs(p.subs.y - .74) < .03) p.subs.y = .87; if ((p.subs.k || 1) === 1) p.subs.k = .8; await api('project', p); return { id: p.id, wide: n };
+  },
+  /** Cuts a long story into parts. Each part becomes a video of its own that can be changed further, and the full one stays as it is. */
+  parts: async (c, note) => {
+    if (!lib(a => a.pack).length) await getSounds(); touch(); const full = copy(P), sg = SG, D = total(P), [W, H] = RATIOS[P.ratio], tall = H > W * 1.1, hex = arrOf(c.hex).length === 4 ? c.hex : ['#14213d', '#2f6fdb', '#1f9e89', '#ffd166'], boom = c.boom && lib(a => a.pack === 'Boom')[0], l = arrOf(c.parts), out = []; let a = 0;
+    // the title of a part stands on a label in the bright color of the story, so it can be read on every scene
+    const light = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11; }, dark = Math.abs(light(hex[3]) - light(hex[0])) > 110 ? hex[0] : light(hex[3]) > 150 ? '#141414' : '#ffffff', title = { n: 'Story title', f: 'Montserrat', w: 900, s: 80, up: 1, c: dark, hi: { c: dark }, box: [hex[3], 26, 16], lh: 1.36 };
+    for (const [n, q] of l.entries()) {
+      const own = new Set(arrOf(q.scenes)), b = n === l.length - 1 ? D : Math.max(a, ...sg.filter(g => own.has(g.c.scene)).map(g => g.e)); if (b - a < .5) continue;
+      let from = a; if (q.recap && a) { const g = sg.find(g => g.c.scene === q.recap.scene && g.e <= a + .01 && (g.c.vin || 0) + g.e - g.s > q.recap.from + .1); if (g) from = g.s + Math.max(0, q.recap.from - (g.c.vin || 0)); }
+      const p = { ...copy(full), id: uid(), name: String(q.name || full.name).slice(0, 60), clips: [], items: [], notes: [], hooks: [], caption: String(q.caption || '').slice(0, 3000), part: n + 1, plan: { ...planNew(), title: String(q.name || ''), voice: full.plan?.voice || '', lang: full.plan?.lang || '', hex } }, ids = [];
+      for (const g of sg) if (g.e > from + .02 && g.s < b - .02) { const v = g.c.speed || 1, i = g.c.in + Math.max(0, from - g.s) * v; p.clips.push({ ...copy(g.c), id: uid(), ...tail(g.c, i), in: i, out: g.c.out - Math.max(0, g.e - b) * v }); if (g.c.scene && g.s >= a - .01 && !ids.includes(g.c.scene)) ids.push(g.c.scene); }
+      if (!ids.length) { a = b; continue; } if (p.music && A[p.music.asset]) p.music = { ...p.music, start: ((p.music.start || 0) + from) % A[p.music.asset].dur }; delete p.clips[0].tr; for (const i of full.items) if (i.all || i.s >= from - .05 && i.s < b - .05) p.items.push({ ...copy(i), id: uid(), ...(i.all ? {} : { s: Math.max(0, i.s - from), d: Math.min(i.d, b - i.s) }) });
+      p.words = Object.fromEntries(Object.entries(full.words).filter(([k]) => p.clips.some(x => x.vo === k || x.asset === k))); const E = b - from; if (n && !q.hook) p.hook.text = '';
+      if (q.hook) { Object.assign(p.hook, { text: String(q.hook).slice(0, 80), s: 0, d: Math.min(3, E), x: .5, y: tall ? .28 : .24, k: Math.min(1, +Math.sqrt(36 / Math.min(80, String(q.hook).length)).toFixed(2)), anim: 'pop', cs: { ...title } }); delete p.hook.sample; }
+      if (q.end) {      // the last moment goes on in slow motion behind the card
+        const d = 3.2, z = p.clips.at(-1), film = A[z.asset]?.kind === 'video' && z.out - z.in > .5, i0 = film ? Math.max(z.in, z.out - d * .3) : 0; p.clips.push(film ? { id: uid(), asset: z.asset, in: i0, out: z.out, speed: Math.max(.1, (z.out - i0) / d), vol: 0, zoom: 1 } : { id: uid(), asset: null, img: 1, art: 'blobs', pal: hex.slice(0, 3), in: 0, out: d, speed: 1, vol: 0, zoom: 1 });
+        p.items.push({ id: uid(), kind: 'end', see: film ? .66 : 1, pop: hex[3], text: String(q.end).slice(0, 200), color: hex[0], s: Math.max(0, E - .3), d: d + .3, x: .5, y: .5, k: 1 }); if (boom && !q.last) p.items.push({ id: uid(), kind: 'sfx', asset: boom.id, s: Math.max(0, E - .28), d: Math.min(boom.dur, d + .28), vol: .55 }); }
+      if (q.label) p.items.push({ id: uid(), kind: 'label', still: 1, text: String(q.label).slice(0, 40), color: hex[0], s: 0, d: E, x: .5, y: tall ? .17 : .09, k: .5 });
+      await api('project', p); out.push({ id: p.id, name: p.name, seconds: +total(p).toFixed(1), caption: p.caption, scenes: ids }); a = b; note(`Cutting part ${n + 1} of ${l.length}`, (n + 1) / l.length);
+    }
+    if (!out.length) throw Error('There is nothing left to cut. Make the full video again.'); return { parts: out };
+  },
   scene: async c => { const a = await makeScene({ q: String(c.request || ''), style: c.style || 'auto', secs: clamp(+c.seconds || 8, 2, 30), files: arrOf(c.files), at: typeof c.at === 'number' ? c.at : null }); await kept(); return { added: a.name, file: a.id, seconds: +a.dur.toFixed(1) }; },
 };
 async function blank(c) { const p = fresh(String(c.name || 'New video').slice(0, 60)); if (RATIOS[c.shape]) p.ratio = c.shape; await api('project', p); await open(p); }
@@ -1053,7 +1126,7 @@ async function robotRun() {
 /** The other side: this page shows what Claude changed from a chat. */
 let seenBot = 0; async function fromChat() {
   if (!P || busy || thinking || running || document.hidden || robotic || $('#saved').textContent !== 'Saved' && $('#saved').textContent) return; const id = P.id, r = await api('robot/edited?id=' + id).catch(() => null); if (!r || P?.id !== id) return; if (!r.at || r.at <= seenBot) return; const first = r.at < opened0; seenBot = r.at; if (first) return;
-  const n = await api('project/' + id).catch(() => null); if (!n || P?.id !== id || $('#saved').textContent === 'Saving') return; for (const a of await api('assets')) A[a.id] = a; P = { ...n, plan: { ...planNew(), ...n.plan } }; sel = wsel = null; $('#pname').value = P.name; await fonts(); ratio(); commit(); toast('Claude changed this video from your chat.', { act: ['Undo', () => undo(-1)] });
+  const n = await api('project/' + id).catch(() => null); if (!n || P?.id !== id || $('#saved').textContent === 'Saving') return; for (const a of await api('assets')) A[a.id] = a; P = { ...n, plan: { ...planNew(), ...n.plan } }; sel = wsel = null; $('#pname').value = P.name; await fonts(); ratio(); commit(); toast(P.story ? 'The newest scenes of your story are in now.' : 'Claude changed this video from your chat.', { act: ['Undo', () => undo(-1)] });
 }
 const opened0 = Date.now() / 1000; setInterval(fromChat, 4000); document.addEventListener('visibilitychange', fromChat);
 

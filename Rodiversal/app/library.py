@@ -1320,7 +1320,7 @@ def picked(S, b):
 def in_use(S):
     """Every id that a saved video, brand, template or style mentions."""
     out = set()
-    for f in [*S.PROJ.glob("*.json"), *S.DATA.glob("*.json")]:
+    for f in [*S.PROJ.glob("*.json"), *S.DATA.glob("*.json"), *S.DATA.glob("stories/*/story.json")]:
         if f.name not in ("media list.json", "link queue.json"):
             try:
                 out.update(re.findall(r"(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])", f.read_text("utf8")))

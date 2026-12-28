@@ -4,7 +4,7 @@ html.rp{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 .rpe,.rpe body{overflow:hidden;overflow:clip}.rpe body{position:fixed;inset:0;width:100%}
 #zb{display:none}.rp #zb{display:flex;gap:4px;margin-left:auto}.rp #zb button{width:38px;font-size:20px;font-weight:700;padding:0}
 @media(max-width:900px) and (orientation:portrait){
-.rp #edit{grid-template:minmax(0,1fr) 132px 28vh auto/minmax(0,1fr);gap:0}.rp #edit>#stage{order:1}.rp #edit>#tl{order:2}.rp #edit>#panel{order:3;border-radius:22px 22px 0 0}.rp #edit>#tabs{order:4}
+.rp #edit{grid-template:minmax(0,1fr) 132px 28vh auto/minmax(0,1fr);gap:0}.rp #edit>#stage{order:1}.rp #edit>#tlw{order:2}.rp #edit:has(#stb:not([hidden])){grid-template-rows:minmax(0,1fr) 176px 28vh auto}.rp #edit>#panel{order:3;border-radius:22px 22px 0 0}.rp #edit>#tabs{order:4}
 .rp #edit>#tabs{overflow-x:auto;flex-direction:row;scrollbar-width:none;padding:4px 6px}.rp #edit>#tabs button{min-width:70px;min-height:50px;flex:none}
 .rp .shut #edit{grid-template-rows:minmax(0,1fr) 132px 0 auto}.rp .shut #ed{grid-template-rows:auto auto minmax(0,1fr) 0}.rp .shut #panel{visibility:hidden;padding:0;border:0;overflow:hidden}
 .rp #bar{flex-wrap:nowrap;padding:5px 8px;gap:5px}.rp #bar button{min-height:40px;height:40px}.rp #bar button:not(#play){padding:0 10px;font-size:14px}.rp #bar #zb button{padding:0;font-size:20px}.rp #bar #play{width:44px;height:44px;min-height:44px}.rp #time{font-size:12px}.rp #bar [data-act=start],.rp #bar #guide,.rp #bar .sp{display:none}

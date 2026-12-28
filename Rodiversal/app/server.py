@@ -24,7 +24,7 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.33"
+VERSION = "2026-12-28.40"
 RELEASE = "1.7"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
@@ -58,10 +58,10 @@ class Oops(Exception):
 
 
 # ---------- ffmpeg ----------
-def ff(args, job=None, total=0, lo=0.0, hi=1.0):
+def ff(args, job=None, total=0, lo=0.0, hi=1.0, cwd=None):
     """Run ffmpeg; report progress into job between lo and hi."""
     p = subprocess.Popen([FF, "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1", "-nostats", *map(str, args)],
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf8", errors="replace", **NOWIN)
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf8", errors="replace", cwd=cwd, **NOWIN)
     err = []
     t = threading.Thread(target=lambda: err.extend(p.stderr), daemon=True)
     t.start()
@@ -513,6 +513,11 @@ def whole():
     return m
 
 
+def stories():
+    import stories as m
+    return m
+
+
 def scene():
     import scene as m
     return m
@@ -652,7 +657,8 @@ def tempo(s):
 
 
 def mix(spec, dst):
-    """Cut, speed, level and join the sound, then add music under it."""
+    """Cut, speed, level and join the sound, then add music under it. The files are named from the media folder, because a long story has so many that full names don't fit in one command."""
+    dst = dst.resolve()
     ins, fl, main = [], [], []
     idx = {}
 
@@ -661,7 +667,7 @@ def mix(spec, dst):
         if k not in idx:
             a = get_asset(aid)
             idx[k] = len(idx)
-            ins.extend((["-stream_loop", -1] if loop else []) + ["-i", MEDIA / aid / a["file"]])
+            ins.extend((["-stream_loop", -1] if loop else []) + ["-i", f"{aid}/{a['file']}"])
         return idx[k]
     total = float(spec["dur"])
     fmt = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
@@ -685,7 +691,7 @@ def mix(spec, dst):
     for k, s in enumerate(spec.get("vo") or []):  # narration, which belongs with the talking
         j, n, f = len(idx), float(s["len"]), min(.01, float(s["len"]) / 4)
         idx[("vo", k)] = j
-        ins.extend(["-i", MEDIA / s["asset"] / get_asset(s["asset"])["file"]])
+        ins.extend(["-i", f"{s['asset']}/{get_asset(s['asset'])['file']}"])
         fl.append(f"[{j}:a]{fmt},atrim={float(s['in']):.5f}:{float(s['in']) + n:.5f},asetpts=PTS-STARTPTS,volume={float(s.get('vol', 1)):.3f},afade=t=in:d={f:.4f},afade=t=out:st={n - f:.5f}:d={f:.4f},adelay={round(float(s['at']) * 48000)}S:all=1[n{k}]")
     if spec.get("vo"):
         fl.append("[pic]" + "".join(f"[n{k}]" for k in range(len(spec["vo"]))) + f"amix=inputs={len(spec['vo']) + 1}:duration=first:normalize=0[voice0]")
@@ -706,7 +712,7 @@ def mix(spec, dst):
     for k, s in enumerate(sf):
         j = len(idx)
         idx[("sfx", k)] = j
-        ins.extend(["-i", MEDIA / s["asset"] / get_asset(s["asset"])["file"]])
+        ins.extend(["-i", f"{s['asset']}/{get_asset(s['asset'])['file']}"])
         fl.append(f"[{j}:a]{fmt},atrim=0:{float(s.get('len', 30)):.3f},volume={float(s.get('vol', .8)):.3f},adelay={int(s['at'] * 1000)}:all=1[x{k}]")
     if sf:
         fl.append(f"[{last}]" + "".join(f"[x{k}]" for k in range(len(sf))) + f"amix=inputs={len(sf) + 1}:duration=first:normalize=0[m2]")
@@ -716,11 +722,11 @@ def mix(spec, dst):
     script.write_text(";\n".join(fl), "utf8")
     try:
         try:
-            ff([*ins, "-/filter_complex", script, "-map", "[out]", "-c:a", "pcm_s16le", dst])
+            ff([*ins, "-/filter_complex", script, "-map", "[out]", "-c:a", "pcm_s16le", dst], cwd=MEDIA)
         except RuntimeError as e:
             if "filter_complex" not in str(e):
                 raise
-            ff([*ins, "-filter_complex_script", script, "-map", "[out]", "-c:a", "pcm_s16le", dst])
+            ff([*ins, "-filter_complex_script", script, "-map", "[out]", "-c:a", "pcm_s16le", dst], cwd=MEDIA)
     finally:
         script.unlink(missing_ok=True)
 
@@ -1250,7 +1256,7 @@ class H(BaseHTTPRequestHandler):
         p = u.path
         if p == "/":
             return self.file(STATIC, "home.html")
-        if p in ("/video", "/photo", "/posts", "/settings", "/assets"):
+        if p in ("/video", "/photo", "/posts", "/settings", "/assets", "/stories"):
             self.send_response(302)
             self.send_header("Location", p + "/")
             self.send_header("Content-Length", "0")
@@ -1260,6 +1266,19 @@ class H(BaseHTTPRequestHandler):
             return self.file(STATIC, "assets.html")
         if p == "/create/":
             return self.file(STATIC, "create.html")
+        if p == "/stories/":
+            return self.file(STATIC, "stories.html")
+        if p == "/api/stories":
+            me = sys.modules[__name__]
+            return self.js({**stories().state(me, parse_qs(u.query).get("id", [None])[0]), "ears": can_hear(), "voice": myvoice().state(me)})
+        if p == "/api/stories/file":
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            f = stories().file(sys.modules[__name__], q.get("id"), q.get("f", ""))
+            return self.file(f.parent, quote(f.name), True)
+        if p in ("/kit/cast.js", "/kit/people.js"):         # the page draws the characters with the same code as the films
+            return self.file(APP, p[5:])
+        if p == "/kit/three.module.js":                     # only the films need the 3D part
+            return self.file(STATIC, "none.js")
         if p == "/api/picture/file":
             r = picture().one(sys.modules[__name__], parse_qs(u.query).get("id", [""])[0])
             return self.file(DATA / "pictures", r["id"] + ".png", True)
@@ -1350,7 +1369,7 @@ class H(BaseHTTPRequestHandler):
                 try:
                     o = json.loads(f.read_text("utf8"))
                     c = next((c for c in o.get("clips", []) if c.get("asset")), {})
-                    r.append({"id": o["id"], "name": o["name"], "saved": f.stat().st_mtime, "thumb": c.get("asset"), "ratio": o.get("ratio")})
+                    r.append({"id": o["id"], "name": o["name"], "saved": f.stat().st_mtime, "thumb": c.get("asset"), "ratio": o.get("ratio"), **({"story": o["story"]} if o.get("story") and not o.get("kept") else {})})
                 except Exception:
                     pass
             return self.js(sorted(r, key=lambda x: -x["saved"]))
@@ -1414,6 +1433,18 @@ class H(BaseHTTPRequestHandler):
                 t.unlink(missing_ok=True)
                 raise
             return self.js(start(lambda j: dictate(t, j)))
+        if p == "/api/stories/picture":
+            t = TMP / uuid.uuid4().hex
+            try:
+                with open(t, "wb") as f:
+                    self.to_file(f)
+            except BaseException:
+                t.unlink(missing_ok=True)
+                raise
+            return self.js(start(lambda j: stories().upload(sys.modules[__name__], q.get("id"), t, q, j)))
+        if p == "/api/stories/portrait":
+            raw = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 12_000_000))
+            return self.js(stories().portrait(sys.modules[__name__], q.get("id"), q.get("person"), raw))
         if p == "/api/voices/add":
             if q.get("ok") != "1":
                 raise Oops("Only add your own voice, or one of a person who said yes.")
@@ -1425,6 +1456,14 @@ class H(BaseHTTPRequestHandler):
                 t.unlink(missing_ok=True)
                 raise
             return self.js(start(lambda j: myvoice().add(sys.modules[__name__], t, q.get("name", ""), j)))
+        if p == "/api/voices/word":         # the person's own recording of one word, for a voice of theirs
+            t = TMP / uuid.uuid4().hex
+            try:
+                with open(t, "wb") as f:
+                    self.to_file(f)
+                return self.js(myvoice().learn(sys.modules[__name__], q.get("voice"), q.get("word"), t))
+            finally:
+                t.unlink(missing_ok=True)
         if p == "/api/update":
             if EXPORTS or any(j["state"] == "running" for j in list(JOBS.values())):
                 raise Oops("Rodiversal is still working on something. Let it finish first.")
@@ -1476,6 +1515,8 @@ class H(BaseHTTPRequestHandler):
             return self.js(start(lambda j: scene().edit(me, b, j)))
         if p == "/api/picture":
             return self.js(picture().do(me, b))
+        if p == "/api/stories":
+            return self.js(stories().do(me, b))
         if p == "/api/whole":
             whole().free(me)
             return self.js(start(lambda j: whole().run(me, b, j)))
@@ -1531,8 +1572,14 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/old":
             return self.js(start(bring_old))
         if p == "/api/project":
-            b["saved"] = time.time()
-            write_json(proj_path(b.get("id")), b)
+            f = proj_path(b.get("id"))
+            try:
+                had = json.loads(f.read_text("utf8"))
+            except (OSError, ValueError):
+                had = None
+            if not had or {**had, "saved": 0} != {**b, "saved": 0}:        # a project that was only looked at stays as it was
+                b["saved"] = time.time()
+                write_json(f, b)
             return self.js({"ok": 1})
         if p == "/api/project/remove":
             f = proj_path(b["id"])
@@ -1595,6 +1642,10 @@ class H(BaseHTTPRequestHandler):
                 return self.js(myvoice().remove(sys.modules[__name__], b.get("id")))
             if do == "drop":
                 return self.js(myvoice().drop(sys.modules[__name__]))
+            if do == "word":
+                return self.js(myvoice().learn(sys.modules[__name__], "", b.get("word"), None, b.get("say")))
+            if do == "unword":
+                return self.js(myvoice().unlearn(sys.modules[__name__], b.get("id")))
             raise Oops("Rodiversal doesn't know that job.")
         if p == "/api/speak":
             return self.js(start(lambda j: maker().speak(sys.modules[__name__], b, j)))
@@ -1649,9 +1700,9 @@ class H(BaseHTTPRequestHandler):
             threading.Timer(.4, self.server.shutdown).start()
             return self.js({"ok": 1})
         if p == "/api/open-folder":
-            t = {"webp": downloads() / library().COPIES if (downloads() / library().COPIES).is_dir() else None, "notes": NOTES, "obsidian": "obsidian://open?path=" + quote(str(NOTES / "Rules.md"), safe="")}.get(b.get("what")) or downloads()
+            t = {"webp": downloads() / library().COPIES if (downloads() / library().COPIES).is_dir() else None, "notes": NOTES, "obsidian": "obsidian://open?path=" + quote(str(NOTES / "Rules.md"), safe="")}.get(b.get("what")) or (stories().where(me, b.get("id")) if b.get("what") == "story" else downloads())
             n = Path(str(b.get("file") or "-")).name
-            f = next((d / n for d in (downloads(), OUT, POUT) if (d / n).is_file()), None)
+            f = next((d / n for d in (downloads(), OUT, POUT) if (d / n).is_file()), None) or (stories().copy_of(me, b["story"], n) if b.get("story") else None)
             try:
                 if f and os.name == "nt":
                     subprocess.Popen(f'explorer /select,"{f}"')      # the folder, with the new file already picked

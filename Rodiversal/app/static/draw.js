@@ -85,7 +85,7 @@ export function rich(ctx, text, st, o) {
     const i = n++, v = o.show ? o.show(i) : 1; if (v <= 0) continue;
     const act = o.active === i && st.act, hs = w.h ? st.hi : null, col = act?.c || (hs ? (o.hi || hs.c) : st.c), bg = act?.bg ? (o.hi || act.bg) : (hs?.bg ? (o.hi || hs.bg) : null);
     ctx.save(); ctx.globalAlpha = ga * (o.a ?? 1) * clamp(v) * (st.later && o.active != null && i > o.active ? st.later : 1);
-    ctx.translate(x0 + w.x + w.w / 2, mid); const k = (act?.k || 1) * (o.rise ? .7 + .3 * back(v) : 1); ctx.scale(k, k);
+    ctx.translate(x0 + w.x + w.w / 2, mid); const k = (act?.k ? 1 + Math.min(act.k - 1, l.ws.length > 1 ? size * .12 / w.w : 1) : 1) * (o.rise ? .7 + .3 * back(v) : 1); /* a long word grows less, so the space beside it stays */ ctx.scale(k, k);
     if (o.rise) ctx.translate(0, (1 - clamp(v)) * size * .5);
     if (bg) { ctx.fillStyle = bg; rr(ctx, -w.w / 2 - size * .13, -size * .58, w.w + size * .26, size * 1.16, size * .1); ctx.fill(); }
     ctx.font = font(st, size, hs); const x = -w.w / 2, y = cap * (hs?.k || 1);
@@ -167,7 +167,7 @@ export const GFX = {
   circle: { n: 'Circle it', d: 3, text: '', draw(c, g, t) {
     const v = ease(t / .6); c.strokeStyle = g.color; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 70 * v; i++) { const a = -2.2 + i / 70 * 7, r = 1 + i / 70 * .09; c.lineTo(Math.cos(a) * 230 * r, Math.sin(a) * 165 * r); } c.stroke(); return [520, 380]; } },
   label: { n: 'Label (Before / After)', d: 3, text: 'BEFORE', draw(c, g, t) {
-    const v = back(t / .3), s = T(M9, 900, 66, ink(g.color), { up: 1 }); c.scale(v, v); const ls = lines(c, g.text, s, 66, 900), w = Math.max(...ls.map(l => l.w), 60) + 80, h = ls.length * 76 + 44; c.fillStyle = g.color; rr(c, -w / 2, -h / 2, w, h, 18); c.fill(); rich(c, g.text, s, { cx: 0, cy: 0, maxW: 900 }); return [w, h]; } },
+    const v = g.still ? 1 : back(t / .3), s = T(M9, 900, 66, ink(g.color), { up: 1 }); c.scale(v, v); const ls = lines(c, g.text, s, 66, 900), w = Math.max(...ls.map(l => l.w), 60) + 80, h = ls.length * 76 + 44; c.fillStyle = g.color; rr(c, -w / 2, -h / 2, w, h, 18); c.fill(); rich(c, g.text, s, { cx: 0, cy: 0, maxW: 900 }); return [w, h]; } },
   emoji: { n: 'Emoji', d: 2.5, text: '\u{1F525}', draw(c, g, t) {
     const v = back(t / .3), w = Math.sin(t * 5) * .07 * clamp(t * 2 - .6); c.rotate(w); c.scale(v, v); c.font = '220px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '0px'; const s = L(g.text)[0] || '\u{1F525}', m = Math.max(200, c.measureText(s).width); c.fillStyle = '#000'; c.fillText(s, 0, 12); return [m, 260]; } },
   review: { n: 'Star review', d: 5, text: 'They fixed our roof in one day.\nCustomer name', draw(c, g, t) {
@@ -186,9 +186,9 @@ export const GFX = {
   place: { n: 'Location', d: 4, text: 'Richmond, VA\nServing the whole area', draw(c, g, t) {
     const [a, b] = L(g.text), v = back(t / .4), A = T(M9, 900, 58, '#fff', { sh: SH }), w = Math.min(760, Math.max(...lines(c, a || ' ', A, 58, 700).map(l => l.w), 220)), x = -(w + 120) / 2; c.save(); c.translate(x + 44, 40 - (1 - v) * 220); c.fillStyle = g.color; c.beginPath(); c.moveTo(0, 26); c.bezierCurveTo(-20, -14, -48, -30, -48, -66); c.arc(0, -66, 48, Math.PI, 0); c.bezierCurveTo(48, -30, 20, -14, 0, 26); c.fill(); c.fillStyle = ink(g.color); c.beginPath(); c.arc(0, -66, 19, 0, 7); c.fill(); c.restore(); rich(c, a || '', A, { cx: x + 120, cy: b ? -22 : 0, maxW: 700, align: 'left', a: clamp(t * 4 - .6) }); if (b) rich(c, b, T('Inter', 600, 36, '#fff', { sh: SH }), { cx: x + 120, cy: 36, maxW: 700, align: 'left', a: clamp(t * 4 - 1.4) }); return [w + 130, 170]; } },
   end: { n: 'End card', d: 4, full: 1, text: 'Your business\nFree roof check\nCall 555-0100', draw(c, g, t, d, W, H) {
-    const [a, b, z] = L(g.text), v = easeOut(clamp(t / .45)), k = ink(g.color); c.fillStyle = g.color; c.fillRect(-W / 2, -H / 2 + H * (1 - v), W, H + 2); if (t < .25) return [W, H];
+    const [a, b, z] = L(g.text), v = easeOut(clamp(t / .45)), k = ink(g.color); c.fillStyle = g.color; if (g.see) { c.save(); c.globalAlpha *= g.see * v; c.fillRect(-W / 2 - 2, -H / 2 - 2, W + 4, H + 4); c.restore(); } else c.fillRect(-W / 2, -H / 2 + H * (1 - v), W, H + 2); if (t < .25) return [W, H];
     rich(c, a, T(M9, 900, 100, k, { lh: 1.02, ls: -2 }), { cx: 0, cy: -130, maxW: 900, show: i => clamp((t - .3 - i * .1) * 5), rise: 1 }); rich(c, b || '', T('Inter', 700, 54, k), { cx: 0, cy: 50, maxW: 880, a: clamp(t * 3 - 2) });
-    if (z && t > .9) { const q = back((t - .9) / .3); c.scale(q, q); const s = T(M9, 900, 58, ink(k)), w = Math.min(960, lines(c, z, s, 58, 900)[0].w + 100); c.fillStyle = k; rr(c, -w / 2, 150, w, 124, 62); c.fill(); rich(c, z, s, { cx: 0, cy: 212, maxW: 860 }); } return [W, H]; } },
+    const z0 = g.pop ? .65 : .9; if (z && t > z0) { const q = back((t - z0) / .3) * (g.pop && t > z0 + .4 ? 1 + .035 * Math.sin((t - z0 - .4) * 6) : 1), kp = g.pop || k; if (g.pop) { c.translate(0, 212); c.scale(q, q); c.translate(0, -212); } else c.scale(q, q); const w0 = lines(c, z, T(M9, 900, 58, ink(k)), 58, 1e4)[0].w, f = Math.max(.5, Math.min(1, 840 / w0)), s = T(M9, 900, 58 * f, ink(kp)), w = Math.min(960, w0 * f + 100); c.fillStyle = kp; rr(c, -w / 2, 150, w, 124, 62); c.fill(); rich(c, z, s, { cx: 0, cy: 212, maxW: 860 }); } return [W, H]; } },
 };
 
 /** Which moment line i of a graphic appears: when it is spoken, or one after another. */

@@ -147,7 +147,8 @@ def kit_files(style, mod, a):
         (a / "addons" / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(mod / "three/examples/jsm" / n, a / "addons" / n)
     if k.get("use") == "cast":
-        shutil.copyfile(HERE / "cast.js", a / "cast.js")
+        for f in ("cast.js", "people.js"):
+            shutil.copyfile(HERE / f, a / f)
     if k.get("use") == "svg":
         for f in ("three.module.js", "three.core.js"):
             (a / f).unlink(missing_ok=True)
