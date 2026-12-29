@@ -993,8 +993,34 @@ def lift(t, parts):
     return [LOUDER.get(parts[max(k for k, f in enumerate(first) if f <= i)]["feeling"], 0) for i in range(n)]
 
 
+def stops(x, words, least=.45):
+    """A sentence ends with a stop that can be heard, so nobody mixes up two of them. What is said behind a quote belongs to it, as in: "Tara na!" sabi niya."""
+    out, at, more, ws = [], 0, 0.0, []
+    for k, w in enumerate(words):
+        ws.append({**w, "a": round(w["a"] + more, 3), "b": round(w["b"] + more, 3)})
+        n = words[k + 1] if k + 1 < len(words) else None
+        if not n or not re.search(r"[.!?…]+[\"”’')\]]*$", w["t"]) or re.match(r"[a-zñ]", n["t"]) or n["a"] - w["b"] >= least:
+            continue
+        i, j = max(at, int((w["b"] - .03) * RATE)), min(len(x), int((n["a"] + .03) * RATE))
+        i, j = min(i, max(at, j - 480)), max(j, i + 480)
+        q = np.convolve(x[i:j] ** 2, np.ones(240) / 240, "same") if min(j, len(x)) - i > 480 else np.zeros(1)
+        m = int(np.argmin(q))         # the middle of the silence, so that no word loses its end
+        loud_ = np.where(q > q[m] * 2 + 1e-9)[0]
+        lo, hi = (int(loud_[loud_ < m].max()) + 1 if (loud_ < m).any() else 0), (int(loud_[loud_ > m].min()) if (loud_ > m).any() else len(q))
+        cut, gap = min(len(x), i + (lo + hi) // 2), least - max(0, n["a"] - w["b"])
+        e = min(240, max(1, (cut - at) // 2), max(1, (len(x) - cut) // 2))
+        a, z = x[at:cut].copy(), x[cut:].copy()
+        a[len(a) - e:] *= np.linspace(1, 0, e)
+        z[:e] *= np.linspace(0, 1, e)
+        x = np.concatenate([x[:cut], z])
+        out += [a, np.zeros(int(gap * RATE), x.dtype)]
+        at, more = cut, more + int(gap * RATE) / RATE
+    return (np.concatenate([*out, x[at:]]) if out else x), ws
+
+
 def store(S, x, w, t, key, sign):
     """A finished line goes to the person's files, with the time of every word."""
+    x, w = stops(x, w)
     out = S.TMP / f"{uuid.uuid4().hex}.wav"
     try:
         write(out, x)

@@ -33,6 +33,28 @@ do not want, such as sounds, moving cuts or charts.
 It takes about 10 to 40 minutes and uses your Claude or ChatGPT plan. Leave Rodiversal on; you can close the
 page. The result is a normal project, so you can still change everything.
 
+SUBTITLES: CORRECT THEM AND MOVE THEM
+Click on a subtitle, on the timeline or in the picture. Its words stand on the left, and you can type right away. Or
+go through the list below it: Enter keeps a line and goes to the next one. When the same wrong word stands there more
+often, one click corrects them all.
+Drag the words in the picture to where you want them. All of them move, or only this line, as you choose on the left.
+On the timeline you can drag a line to another moment, or pull at its ends.
+In a story, a corrected word is corrected in all of its videos: the full one, the parts and the wide one.
+
+STORIES: ONE IDEA BECOMES A CARTOON STORY
+Open Stories on the home page and type your idea. The script is written, read by the voice you pick, and every scene
+is drawn, with the same characters from the first to the last one. This takes hours, so leave the computer on.
+The writer keeps it simple to follow: few people, whole sentences, and it is always said who speaks. Then somebody who
+doesn't know the story listens to it once, and what they didn't understand is made clear before anything is drawn.
+Every video starts with a hook: one strong line over its most gripping moments, like a trailer, so people don't
+scroll on. The full video has one, and every part has its own. In step 3 you can read them and change the words. If
+you don't want them, switch off Start with a hook in step 2.
+In step 5 you cut the story into parts for TikTok, Reels and Shorts. Every part ends at its strongest moment, with a
+card that asks people to follow for the next one.
+For your watermark, pick a picture under Watermark in step 2, or add your own: a PNG with a see-through background is
+best. It lies on the full video, on every part and on the wide one for YouTube. The next story starts with the same.
+An older story gets its hook and watermark with one click on Bring it up to date in step 4. Nothing is drawn again.
+
 PHOTO POP: EDITS AROUND A RAW PHOTO
 Open One Hit Creator on the home page and click Photo Pop. Drop in a raw photo. What matters in it is cut out by
 itself, and you see your photo in four looks: night glow, magazine, color world and playful. Press Make my video, and
@@ -125,7 +147,7 @@ NEW EDITING TOOLS
 Cut            finds ums, repeated words and sentences you started twice
 Ask Claude     finds the best parts of a long video and makes a short from each
 Selected clip  follow the face, change the background, colors, steady, clean voice, freeze, backwards
-Subtitles      key words in color, other languages, keep off the face, subtitle file
+Subtitles      correct and move every line, key words in color, other languages, subtitle file
 Sound          cut to the beat, record your voice, free sound effects
 Save video     several shapes at once. "Check it first" looks for problems
 
@@ -151,6 +173,7 @@ If Windows shows "Windows protected your PC", click More info, then Run anyway.
 If links stop downloading, run "Update downloader".
 If a tool is missing, run "Repair tools", then start Rodiversal again.
 
+Story Skills  the story director builds on its rules for short, clear stories (MIT license, by Daniel Dewhurst)
 Kokoro        the computer voice (free, Apache 2.0 license, downloads the first time, 106 MB)
 VoxCPM2       the Tagalog voices and your own voice (free, Apache 2.0 license, by OpenBMB, 3.6 GB when you ask for it)
 llama.cpp     runs that voice on this computer (free, MIT license, comes with that download)

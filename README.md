@@ -216,12 +216,15 @@ Drop in one raw photo and get a finished video in about a minute. What matters i
 Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into parts for TikTok, Reels and Shorts.
 
 - **Its own window and folder for every story,** with all of its characters, places, scenes and videos in one place.
-- **Characters:** upload a picture, describe somebody, or let Rodiversal make them up. Up to 12 people in one story, and they look the same from the first scene to the last.
+- **Characters:** upload a picture, describe somebody, or let Rodiversal make them up. Up to 12 people in one story, and they look the same from the first scene to the last. They sit, hug, hold a bag and dry their tears like people do (new in 1.9).
 - **The script is written for you,** scene by scene. Change every line, every scene and every character, or say what you want different.
 - **A storyteller with feeling:** excited, scared, angry, sad, whispering and more, 21 feelings in all, in a ready-made Tagalog voice or in your own voice.
 - **Timelines:** see the whole story and every part on a timeline, on its page and in the editor. One click takes you from one to the other.
 - **The best size for each place:** Rodiversal tells you what is best for YouTube, TikTok, Reels, Shorts and posts, and saves it that way. For YouTube, your whole story is drawn once more in a wide picture, without using your plan.
 - **Another voice later:** pick another storyteller for a finished story, and the pictures stay. They follow the new voice, and the parts are cut again by themselves.
+- **Every video starts with a hook (new in 1.9):** one strong line from the storyteller over the most gripping moments, like a trailer, so people stop scrolling. The full video has one, and every part has its own. You can read and change them all.
+- **Easy to follow (new in 1.9):** a story director keeps every script clear, and a test listener who doesn't know the story hears it first. What they didn't understand is written again.
+- **Your watermark (new in 1.9):** pick a picture once, and it lies on the full video, on every part and on the wide one. The next story starts with the same.
 - **Parts with a cliffhanger:** one button cuts the full video into parts that stop at the most exciting moment, each with a card like "Follow for Part 2". Every part is a normal project, so you can edit it again.
 - **Titles, captions and hashtags** for every part and for the full story are written too.
 - **Quality first:** every scene is drawn, looked at and made better, so a 5 minute story takes several hours. If your plan reaches its limit, it waits and goes on by itself.
@@ -241,7 +244,7 @@ Type one idea and get a whole cartoon story of 5 or 10 minutes, then cut it into
 ### Edit videos
 
 - **Cut:** edit by the words that are said. Finds ums, repeated words and sentences you started twice.
-- **Subtitles:** made for you in 14 styles, with key words in color, other languages, and a subtitle file for YouTube and Facebook.
+- **Subtitles:** made for you in 14 styles. Click on a line to correct it, drag it to move it, all of them or only that one (new in 1.9). With key words in color, other languages, and a subtitle file for YouTube and Facebook.
 - **Titles:** 18 styles that move. Save one video for each title to see which one works best.
 - **Templates:** 16 ready-made styles, and you can save your own.
 - **Photo Pop edits (new in 1.8):** 31 edits that stand behind, in front of and around the subject of a photo or a clip.

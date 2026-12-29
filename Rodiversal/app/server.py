@@ -24,8 +24,8 @@ NOTES = ROOT / "Notes"
 REMO = Path(os.environ.get("RODIVERSAL_REMOTION", APP / "remotion"))
 for d in (MEDIA, PROJ, TRASH, TMP, OUT, POUT, PFILES, PDES, PFONT, NOTES / "Videos"):
     d.mkdir(parents=True, exist_ok=True)
-VERSION = "2026-12-28.41"
-RELEASE = "1.8"  # the same number as the release on the public page
+VERSION = "2026-12-29.47"
+RELEASE = "1.9"  # the same number as the release on the public page
 PORT = int(os.environ.get("RODIVERSAL_PORT", "8770"))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -1536,7 +1536,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/robot/do":
             return self.js(start(lambda j: robot().do(me, b, j)))
         if p == "/api/robot/next":
-            return self.js(robot().nxt())
+            return self.js(robot().nxt(str(b.get("key") or "")))
         if p == "/api/robot/tell":
             return self.js(robot().tell(b))
         if p == "/api/robot/edited":

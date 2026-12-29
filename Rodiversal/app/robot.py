@@ -5,7 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 COND, WAIT, BUSY, SEEN = threading.Condition(), [], {}, [0.0]
-PROC, USED = [None], [0.0]
+PROC, USED, NOTE, KEY = [None], [0.0], [None], [""]
 DOES = ("state", "edit", "look", "make", "new", "words", "save", "undo", "scene", "films", "story", "parts", "wide", "pop")
 
 
@@ -29,6 +29,24 @@ def close():
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, creationflags=0x08000000)
         else:
             p.kill()
+        if NOTE[0]:
+            NOTE[0].unlink(missing_ok=True)
+
+
+def leftover(d):
+    """When the app is closed in the middle of something, its hidden browser stays open, and the next one would get stuck behind it.
+    Only a process that really uses our own folder is closed, never the browser of the person."""
+    f = NOTE[0] = d / "open.txt"
+    try:
+        pid = int(f.read_text("utf8"))
+        if os.name == "nt":
+            r = subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine"], capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=30, creationflags=0x08000000)
+            if f"--user-data-dir={d}" in r.stdout:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True, creationflags=0x08000000)
+                time.sleep(1)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    f.unlink(missing_ok=True)
 
 
 def begin(S):
@@ -40,9 +58,12 @@ def begin(S):
         raise S.Oops("Rodiversal needs Microsoft Edge or Google Chrome to edit from a chat.")
     d = Path(os.environ.get("RODIVERSAL_ROBOT") or Path(os.environ.get("LOCALAPPDATA", S.DATA)) / "ReelStudio" / "robot")
     d.mkdir(parents=True, exist_ok=True)
+    leftover(d)
+    KEY[0] = uuid.uuid4().hex[:12]
     SEEN[0] = time.time()
     PROC[0] = subprocess.Popen([b, "--headless=new", f"--user-data-dir={d}", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--mute-audio", "--window-size=1500,1000", "--autoplay-policy=no-user-gesture-required",
-                                "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", f"http://127.0.0.1:{S.PORT}/video/?robot=1"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **S.NOWIN)
+                                "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", f"http://127.0.0.1:{S.PORT}/video/?robot={KEY[0]}"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **S.NOWIN)
+    NOTE[0].write_text(str(PROC[0].pid), "utf8")
     threading.Thread(target=idle, args=(PROC[0],), daemon=True).start()
 
 
@@ -54,8 +75,23 @@ def idle(p):
             close()
 
 
+class Gone(Exception):
+    pass
+
+
 def do(S, b, job):
-    """One thing for the editor page to do. Waits for its answer."""
+    """One thing for the editor page to do. Waits for its answer. Saving changes nothing in a project, so it is tried once more when the page stops."""
+    for turn in range(2):
+        try:
+            return ask(S, b, job)
+        except Gone:
+            close()
+            if turn or b.get("do") not in ("save", "look"):
+                raise S.Oops("The editor page stopped. Try that again.")
+            print("the hidden page stopped, once more:", b.get("do"), b.get("project"))
+
+
+def ask(S, b, job):
     if b.get("do") not in DOES:
         raise S.Oops("Rodiversal doesn't know that job.")
     x = {"id": uuid.uuid4().hex, "cmd": b, "job": job, "over": threading.Event(), "out": None, "bad": None}
@@ -69,7 +105,7 @@ def do(S, b, job):
     try:
         while not x["over"].wait(2):
             if not alive():
-                raise S.Oops("The editor page stopped. Try that again.")
+                raise Gone()
     finally:
         with COND:
             BUSY.pop(x["id"], None)
@@ -81,12 +117,17 @@ def do(S, b, job):
     return x["out"]
 
 
-def nxt():
-    """The page asks for its next job. It waits here for a while, so it doesn't have to keep asking."""
+def nxt(key):
+    """The page asks for its next job. It waits here for a while, so it doesn't have to keep asking.
+    Only the page that was opened last gets work: an older one would take it along when it closes."""
+    if key != KEY[0]:
+        return {"over": 1}
     SEEN[0] = time.time()
     with COND:
         if not WAIT:
             COND.wait(15)
+        if key != KEY[0]:
+            return {"over": 1}
         SEEN[0] = time.time()
         return {"id": WAIT[0]["id"], "cmd": WAIT.pop(0)["cmd"]} if WAIT else {}
 

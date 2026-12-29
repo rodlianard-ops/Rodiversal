@@ -277,17 +277,28 @@ export const total = p => p.clips.reduce((a, c) => a + len(c), 0);
 export function words(p, sg = segs(p)) {   // every spoken word that is still in the edit, in video time
   const out = [];
   for (const g of sg) { const vo = g.c.vo, id = vo || g.c.asset, ws = p.words?.[id]; if (!ws) continue; const v = vo ? 1 : g.c.speed || 1, from = vo ? g.c.vin || 0 : g.c.in, to = vo ? from + g.e - g.s : g.c.out;   // narration has its own clock
-    ws.forEach((w, i) => { const m = (w.a + w.b) / 2; if (m < from || m >= to) return; out.push({ t: w.t, k: w.k, i, asset: id, clip: g.c.id, a: Math.max(g.s, g.s + (w.a - from) / v), b: Math.min(g.e, g.s + (w.b - from) / v) }); }); }
+    ws.forEach((w, i) => { const m = (w.a + w.b) / 2; if (m < from || m >= to) return; const q = out.at(-1); if (q && q.asset === id && q.i === i && q.b > g.s - .05) { q.b = Math.max(q.b, Math.min(g.e, g.s + (w.b - from) / v)); return; } out.push({ t: w.t, k: w.k, ...(w.y != null ? { x: w.x, y: w.y } : {}), ...(w.z ? { z: 1 } : {}), i, asset: id, clip: g.c.id, a: Math.max(g.s, g.s + (w.a - from) / v), b: Math.min(g.e, g.s + (w.b - from) / v) }); }); }
   return out;
 }
+/** Whole sentences, and long ones in pieces of about the same length, best cut behind a comma. */
+function sentences(ws, most = 36) {
+  const out = []; let s = [];
+  const add = () => {
+    if (!s.length) return; const size = l => l.reduce((a, w) => a + w.t.length + 1, -1), n = Math.ceil(size(s) / most); let rest = s;
+    for (let k = n; k > 1; k--) { const want = size(rest) / k; let best = 1, low = 1e9, long = -1; for (let i = 1; i < rest.length; i++) { long += rest[i - 1].t.length + 1; const v = Math.abs(long - want) - (/[,:;]["”’')\]]*$/.test(rest[i - 1].t) ? 9 : 0) + (long > most + 4 ? 40 : 0); if (v < low) { low = v; best = i; } } out.push({ ws: rest.slice(0, best) }); rest = rest.slice(best); }
+    out.push({ ws: rest }); s = [];
+  };
+  for (const w of ws) { const last = s.at(-1); if (last && (w.a - last.b > 1.1 || last.z || w.asset !== last.asset || w.y !== last.y || w.x !== last.x || /[.!?…]["”’')\]]*$/.test(last.t) && !/^[a-zñ]/.test(w.t))) add(); s.push(w); }
+  add(); return out;
+}
 export function groups(ws, mode) {
-  const [mw, mc] = { word: [1, 99], phrase: [3, 20], line: [8, 40], build: [7, 34] }[mode] || [3, 20], out = []; let g = null;
-  for (const w of ws) {
+  const [mw, mc] = { word: [1, 99], phrase: [3, 20], line: [8, 40], build: [7, 34] }[mode] || [3, 20], out = mode === 'say' ? sentences(ws) : []; let g = null;
+  for (const w of mode === 'say' ? [] : ws) {
     const last = g?.ws.at(-1);
-    if (!g || g.ws.length >= mw || g.ws.reduce((a, x) => a + x.t.length + 1, 0) + w.t.length > mc || w.a - last.b > .6 || (/[.!?]$/.test(last.t) && mode !== 'word')) out.push(g = { ws: [] });
+    if (!g || g.ws.length >= mw || g.ws.reduce((a, x) => a + x.t.length + 1, 0) + w.t.length > mc || w.a - last.b > .6 || last.z || w.asset !== last.asset || w.y !== last.y || w.x !== last.x || (/[.!?…]["”’')\]]*$/.test(last.t) && mode !== 'word')) out.push(g = { ws: [] });      // a sentence also ends when a quotation mark follows
     g.ws.push(w);
   }
-  out.forEach((g, i) => { g.a = g.ws[0].a; const e = g.ws.at(-1).b, n = out[i + 1]?.ws[0].a ?? 1e9; g.b = n - e < .6 ? n : e + .2; });
+  out.forEach((g, i) => { g.a = g.ws[0].a; const e = g.ws.at(-1).b, n = out[i + 1]?.ws[0].a ?? 1e9; g.b = g.ws.at(-1).z ? Math.min(n, e) : n - e < .6 ? n : e + .2; });
   return out;
 }
 let gc = { k: null };
@@ -426,6 +437,7 @@ export function render(ctx, W, H, p, t, src, o = {}) {
   if (!X && me && live.some(i => GFX[i.kind]?.pop)) X = seen(p, g, me, R, cl, z, fit, W, H, u, base0, live);
   // full-frame b-roll sits under the text
   const one = i => {
+    if (i.mark && p.open && p.hook.text && t < (p.hook.s || 0) + p.hook.d) i = { ...i, y: H > W * 1.1 ? .235 : .12, k: i.k * .8 };      // the big words of the hook stand in its place, so the watermark waits at the top
     const lt = t - i.s, out = i.kind === 'end' ? 1 : clamp((i.d - lt) / .22);
     if (i.kind === 'media') {
       let f = src('item', i, lt); if (f && (i.mix === 'matte' || i.mix === 'green')) f = gl.clear(f, i.mix, i.keyc, i.tol); if (!f) return; const op = i.op ?? 1, v = i.anim === 'none' ? 1 : easeOut(clamp(lt / .28)); ctx.save(); if (MODE[i.mix]) ctx.globalCompositeOperation = MODE[i.mix];
@@ -460,7 +472,7 @@ export function render(ctx, W, H, p, t, src, o = {}) {
   live.filter(i => !i.full && !i.behind && i.kind !== 'end' && !late(i)).sort((a, b) => order(a) - order(b)).forEach(one);
   const s = p.subs, cap = s.on && caption(p, t, o.rev), build = s.mode === 'build';
   if (cap && !solo && !live.some(i => i.kind === 'end')) { let st = s.cs || SUBS[s.style] || SUBS.plain, act = 0; if (cap.ws.some(w => w.k)) st = { ...st, hi: st.hi || { c: st.box && /^#f/i.test(st.box[0]) ? '#c2280f' : (!st.act?.bg && st.act?.c) || '#ffd23f' } }; cap.ws.forEach((w, i) => { if (t >= w.a) act = i; });
-    const cy = s.y * H, cx = (s.x ?? .5) * W, v = st.pop ? .82 + .18 * back((t - cap.a) / .14) : 1, en = st.in ? clamp((t - cap.a) / .15) : 1; ctx.save(); ctx.translate(cx, cy); ctx.scale(v, v); ctx.translate(-cx, -cy);
+    const cy = (cap.ws[0].y ?? s.y) * H, cx = (cap.ws[0].x ?? s.x ?? .5) * W, v = st.pop ? .82 + .18 * back((t - cap.a) / .14) : 1, en = st.in ? clamp((t - cap.a) / .15) : 1; ctx.save(); ctx.translate(cx, cy); ctx.scale(v, v); ctx.translate(-cx, -cy);
     boxes.push({ id: 'subs', ...rich(ctx, cap.ws.map(w => { const q = w.t.replace(/\*/g, ''); return w.k && q ? `*${q}*` : q; }).join(' '), st, { cx, cy: cy + (st.in === 'rise' ? (1 - easeOut(en)) * 46 * u : 0), a: st.in ? en : 1, maxW: W * (W > H ? .7 : .84), k: u * (s.k || 1), px, active: cap.ws.length > 1 || st.act ? act : null, hi: s.color ? (st.act?.bg || st.box && /^#f/i.test(st.box[0]) ? s.color : lift(s.color)) : null, ...(build ? { show: i => t >= cap.ws[i]?.a ? clamp((t - cap.ws[i].a) / .12 + .35) : 0, rise: 1 } : {}) }) }); ctx.restore(); }
   live.filter(i => i.kind === 'end').forEach(one); live.filter(late).forEach(one);
   if (apart && g.i && g.c.tr && POPIN[g.c.tr] && !o.nested) {      // from the finished picture of the photo before
